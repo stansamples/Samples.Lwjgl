@@ -45,6 +45,24 @@ private fun MutableMatrix.identity() {
     m30 = 0.0; m31 = 0.0; m32 = 0.0; m33 = 1.0
 }
 
+private fun MutableMatrix.rotationY(radians: Double) {
+    val c = kotlin.math.cos(radians)
+    val s = kotlin.math.sin(radians)
+    m00 = c;   m01 = 0.0; m02 = s;   m03 = 0.0
+    m10 = 0.0; m11 = 1.0; m12 = 0.0; m13 = 0.0
+    m20 = -s;  m21 = 0.0; m22 = c;   m23 = 0.0
+    m30 = 0.0; m31 = 0.0; m32 = 0.0; m33 = 1.0
+}
+
+private fun MutableMatrix.rotationZ(radians: Double) {
+    val c = kotlin.math.cos(radians)
+    val s = kotlin.math.sin(radians)
+    m00 = c;   m01 = -s;  m02 = 0.0; m03 = 0.0
+    m10 = s;   m11 = c;   m12 = 0.0; m13 = 0.0
+    m20 = 0.0; m21 = 0.0; m22 = 1.0; m23 = 0.0
+    m30 = 0.0; m31 = 0.0; m32 = 0.0; m33 = 1.0
+}
+
 private fun MutableMatrix.transpose() {
     val m01 = this.m10; val m02 = this.m20; val m03 = this.m30
     val m10 = this.m01; val m12 = this.m21; val m13 = this.m31
@@ -133,16 +151,8 @@ fun main() {
     GLFW.glfwSetKeyCallback(windowId, onKeyCallback)
     // todo size callback
     GLFW.glfwShowWindow(windowId)
-    //
-    val buffer = BufferUtils.createDoubleBuffer(16)
-    val zNear: Double = -1024.0
-    val zFar: Double = 1024.0
     val matrix = MutableMatrix()
-    matrix.identity()
-    val ortho = MutableMatrix()
-    ortho.ortho(l = 0.0, t = 0.0, r = width, b = height, n = zNear, f = zFar)
-    matrix *= ortho
-    buffer.write(matrix = matrix)
+    val buffer = BufferUtils.createDoubleBuffer(16)
     //
     GL11.glLineWidth(1f)
     GL11.glEnable(GL11.GL_BLEND)
@@ -155,9 +165,20 @@ fun main() {
     GL11.glDepthFunc(GL11.GL_LESS)
     //
     GL11.glMatrixMode(GL11.GL_PROJECTION)
+    matrix.identity()
+    val ortho = MutableMatrix()
+    ortho.ortho(l = 0.0, t = 0.0, r = width, b = height, n = -1024.0, f = 1024.0)
+    matrix *= ortho
+    buffer.write(matrix = matrix)
     GL11.glLoadMatrixd(buffer)
+    //
     GL11.glMatrixMode(GL11.GL_MODELVIEW)
-    GL11.glLoadIdentity()
+    matrix.identity()
+    val rotation = MutableMatrix()
+    rotation.rotationZ(radians = kotlin.math.PI / 4.0)
+    matrix *= rotation
+    buffer.write(matrix = matrix)
+    GL11.glLoadMatrixd(buffer)
     //
     while (!GLFW.glfwWindowShouldClose(windowId)) {
         GL11.glClear(GL11.GL_COLOR_BUFFER_BIT or GL11.GL_DEPTH_BUFFER_BIT)
