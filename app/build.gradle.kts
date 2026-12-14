@@ -10,6 +10,7 @@ val platform = providers.gradleProperty("platform").get()
 val arch = providers.gradleProperty("arch").get()
 
 tasks.register<JavaExec>("run") {
+    val platform = platform
     classpath = sourceSets["main"].runtimeClasspath
     mainClass = "org.stansamples.lwjgl.AppKt"
     doFirst {
