@@ -11,35 +11,47 @@ import org.lwjgl.opengl.GL11
 import org.lwjgl.system.MemoryUtil
 import java.nio.DoubleBuffer
 
-private fun ortho(
-    buffer: DoubleBuffer,
+private fun DoubleBuffer.write(matrix: Matrix) {
+         put(0,  matrix.m00)
+        .put(1,  matrix.m01)
+        .put(2,  matrix.m02)
+        .put(3,  matrix.m03)
+        .put(4,  matrix.m10)
+        .put(5,  matrix.m11)
+        .put(6,  matrix.m12)
+        .put(7,  matrix.m13)
+        .put(8,  matrix.m20)
+        .put(9,  matrix.m21)
+        .put(10, matrix.m22)
+        .put(11, matrix.m23)
+        .put(12, matrix.m30)
+        .put(13, matrix.m31)
+        .put(14, matrix.m32)
+        .put(15, matrix.m33)
+}
+
+private fun MutableMatrix.ortho(
     width: Double,
     height: Double,
-    zNear: Double = 0.0,
-    zFar: Double = 1.0,
+    zNear: Double,
+    zFar: Double,
 ) {
-    val m00 = 2.0 / width
-    val m11 = -2.0 / height
-    val m22 = 2.0 / (zNear - zFar)
-    val m30 = -1.0
-    val m31 = 1.0
-    val m32 = (zFar + zNear) / (zNear - zFar)
-    buffer.put(0,  m00)
-        .put(1,  0.0)
-        .put(2,  0.0)
-        .put(3,  0.0)
-        .put(4,  0.0)
-        .put(5,  m11)
-        .put(6,  0.0)
-        .put(7,  0.0)
-        .put(8,  0.0)
-        .put(9,  0.0)
-        .put(10, m22)
-        .put(11, 0.0)
-        .put(12, m30)
-        .put(13, m31)
-        .put(14, m32)
-        .put(15, 1.0)
+    m00 = 2.0 / width
+    m01 = 0.0
+    m02 = 0.0
+    m03 = 0.0
+    m10 = 0.0
+    m11 = -2.0 / height
+    m12 = 0.0
+    m13 = 0.0
+    m20 = 0.0
+    m21 = 0.0
+    m22 = 2.0 / (zNear - zFar)
+    m23 = 0.0
+    m30 = -1.0
+    m31 = 1.0
+    m32 = (zFar + zNear) / (zNear - zFar)
+    m33 = 1.0
 }
 
 fun main() {
@@ -86,13 +98,14 @@ fun main() {
     val buffer = BufferUtils.createDoubleBuffer(16)
     val zNear: Double = -1024.0
     val zFar: Double = 1024.0
-    ortho(
-        buffer = buffer,
+    val matrix = MutableMatrix()
+    matrix.ortho(
         width = width.toDouble(),
         height = height.toDouble(),
         zNear = zNear,
         zFar = zFar,
     )
+    buffer.write(matrix = matrix)
     //
     GL11.glLineWidth(1f)
     GL11.glEnable(GL11.GL_BLEND)
