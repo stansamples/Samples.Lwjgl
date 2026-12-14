@@ -165,20 +165,18 @@ fun main() {
     GL11.glDepthFunc(GL11.GL_LESS)
     //
     GL11.glMatrixMode(GL11.GL_PROJECTION)
-    matrix.identity()
     val ortho = MutableMatrix()
     ortho.ortho(l = 0.0, t = 0.0, r = width, b = height, n = -1024.0, f = 1024.0)
+    val rotation = MutableMatrix()
+    rotation.rotationZ(radians = kotlin.math.PI / 4.0)
+    matrix.identity()
     matrix *= ortho
+    matrix *= rotation
     buffer.write(matrix = matrix)
     GL11.glLoadMatrixd(buffer)
     //
     GL11.glMatrixMode(GL11.GL_MODELVIEW)
-    matrix.identity()
-    val rotation = MutableMatrix()
-    rotation.rotationZ(radians = kotlin.math.PI / 4.0)
-    matrix *= rotation
-    buffer.write(matrix = matrix)
-    GL11.glLoadMatrixd(buffer)
+    GL11.glLoadIdentity()
     //
     while (!GLFW.glfwWindowShouldClose(windowId)) {
         GL11.glClear(GL11.GL_COLOR_BUFFER_BIT or GL11.GL_DEPTH_BUFFER_BIT)
