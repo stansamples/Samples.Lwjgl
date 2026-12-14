@@ -8,10 +8,10 @@ internal interface Matrix {
 }
 
 internal class MutableMatrix(
-    override var m00: Double, override var m10: Double, override var m20: Double, override var m30: Double,
-    override var m01: Double, override var m11: Double, override var m21: Double, override var m31: Double,
-    override var m02: Double, override var m12: Double, override var m22: Double, override var m32: Double,
-    override var m03: Double, override var m13: Double, override var m23: Double, override var m33: Double,
+    override var m00: Double, override var m01: Double, override var m02: Double, override var m03: Double,
+    override var m10: Double, override var m11: Double, override var m12: Double, override var m13: Double,
+    override var m20: Double, override var m21: Double, override var m22: Double, override var m23: Double,
+    override var m30: Double, override var m31: Double, override var m32: Double, override var m33: Double,
 ) : Matrix {
     constructor() : this(
         m00 = 0.0, m01 = 0.0, m02 = 0.0, m03 = 0.0,
