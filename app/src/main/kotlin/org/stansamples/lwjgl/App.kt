@@ -1,5 +1,7 @@
 package org.stansamples.lwjgl
 
+import org.lwjgl.Version
+
 fun main() {
-    println("Hello Lwjgl!")
+    println("Hello Lwjgl:${Version.getVersion()}!")
 }
