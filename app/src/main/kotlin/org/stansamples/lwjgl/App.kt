@@ -10,6 +10,7 @@ import org.lwjgl.opengl.GL
 import org.lwjgl.opengl.GL11
 import org.lwjgl.system.MemoryUtil
 import java.nio.DoubleBuffer
+import java.util.concurrent.TimeUnit
 
 private operator fun MutableMatrix.timesAssign(other: Matrix) {
     val m00 = this.m00 * other.m00 + this.m01 * other.m10 + this.m02 * other.m20 + this.m03 * other.m30
@@ -126,6 +127,13 @@ private fun drawLine(x1: Double, y1: Double, x2: Double, y2: Double, red: Byte =
     GL11.glEnd()
 }
 
+private fun MutableOffset.move(magnitude: Double, nanoseconds: Long, radians: Double) {
+    val raw = magnitude / TimeUnit.SECONDS.toNanos(1)
+    val length = raw * nanoseconds
+    dX += length * kotlin.math.cos(radians)
+    dY += length * kotlin.math.sin(radians)
+}
+
 fun main() {
     println("Hello Lwjgl:${Version.getVersion()}!")
     //
@@ -153,6 +161,8 @@ fun main() {
     GLFW.glfwMakeContextCurrent(windowId)
     GL.createCapabilities()
     GLFW.glfwSwapInterval(1)
+    val picOffset = MutableOffset(dX = width / 2.0, dY = height / 2.0, dZ = 0.0)
+    val camera = MutableOffset(dX = 0.0, dY = 0.0, dZ = 0.0)
     val onKeyCallback = object : GLFWKeyCallback() {
         override fun invoke(window: Long, key: Int, scancode: Int, action: Int, mods: Int) {
             if (action != GLFW.GLFW_RELEASE) return
@@ -169,8 +179,6 @@ fun main() {
     val matrix = MutableMatrix()
     val proj = BufferUtils.createDoubleBuffer(16)
     val view = BufferUtils.createDoubleBuffer(16)
-    val picOffset = MutableOffset(dX = width / 2.0, dY = height / 2.0, dZ = 0.0)
-    val camera = MutableOffset(dX = 0.0, dY = 0.0, dZ = 0.0)
     //
     GL11.glLineWidth(1f)
     GL11.glEnable(GL11.GL_BLEND)
@@ -182,9 +190,35 @@ fun main() {
     GL11.glEnable(GL11.GL_DEPTH_TEST)
     GL11.glDepthFunc(GL11.GL_LESS)
     //
+    var timeNow = System.nanoTime()
+    var timeLast = timeNow
     while (!GLFW.glfwWindowShouldClose(windowId)) {
+        //
         GL11.glClear(GL11.GL_COLOR_BUFFER_BIT or GL11.GL_DEPTH_BUFFER_BIT)
         GLFW.glfwPollEvents()
+        //
+        timeNow = System.nanoTime()
+        val timeDiff = timeNow - timeLast
+        if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_LEFT_SHIFT) == GLFW.GLFW_PRESS) {
+            var dX = 0.0
+            var dY = 0.0
+            if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_D) == GLFW.GLFW_PRESS) {
+                dX += 1.0
+            }
+            if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_A) == GLFW.GLFW_PRESS) {
+                dX -= 1.0
+            }
+            if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_W) == GLFW.GLFW_PRESS) {
+                dY += 1.0
+            }
+            if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_S) == GLFW.GLFW_PRESS) {
+                dY -= 1.0
+            }
+            if (dX != 0.0 || dY != 0.0) {
+                val radians = kotlin.math.atan2(x = dX, y = dY)
+                camera.move(magnitude = 24.0, nanoseconds = timeDiff, radians = radians)
+            }
+        }
         //
         GL11.glMatrixMode(GL11.GL_PROJECTION)
         val ortho = MutableMatrix()
@@ -200,9 +234,9 @@ fun main() {
         rotation.rotationZ(radians = kotlin.math.PI / 4.0)
         matrix.identity()
         val offset = MutableOffset(
-            dX = camera.dX + picOffset.dX,
-            dY = camera.dY + picOffset.dY,
-            dZ = camera.dZ,
+            dX = -camera.dX + picOffset.dX,
+            dY = -camera.dY + picOffset.dY,
+            dZ = -camera.dZ,
         )
         matrix.translate(offset = offset)
 //        matrix *= rotation
@@ -216,7 +250,9 @@ fun main() {
         drawLine(x1 = 0.0, y1 = 0.0, x2 = 320.0, y2 = 0.0, red = 0xff.toByte())
         drawLine(x1 = 0.0, y1 = 0.0, x2 = 0.0, y2 = 320.0, green = 0xff.toByte())
         //
+        timeLast = timeNow
         GLFW.glfwSwapBuffers(windowId)
+        //
     }
     //
     glfwFreeCallbacks(windowId)
