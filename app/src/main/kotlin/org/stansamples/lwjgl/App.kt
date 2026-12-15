@@ -190,15 +190,17 @@ fun main() {
     GL11.glEnable(GL11.GL_DEPTH_TEST)
     GL11.glDepthFunc(GL11.GL_LESS)
     //
+    val refreshRate = mode.refreshRate().toDouble()
+    println("refreshRate: $refreshRate")
+    val timeMax = 100_000_000_000L
     var timeNow = System.nanoTime()
     var timeLast = timeNow
     while (!GLFW.glfwWindowShouldClose(windowId)) {
-        //
         GL11.glClear(GL11.GL_COLOR_BUFFER_BIT or GL11.GL_DEPTH_BUFFER_BIT)
         GLFW.glfwPollEvents()
         //
         timeNow = System.nanoTime()
-        val timeDiff = timeNow - timeLast
+        val timeDiff = kotlin.math.min(timeNow - timeLast, timeMax)
         if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_LEFT_SHIFT) == GLFW.GLFW_PRESS) {
             var dX = 0.0
             var dY = 0.0
