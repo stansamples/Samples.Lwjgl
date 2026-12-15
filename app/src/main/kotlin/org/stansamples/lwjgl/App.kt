@@ -127,11 +127,28 @@ private fun drawLine(x1: Double, y1: Double, x2: Double, y2: Double, red: Byte =
     GL11.glEnd()
 }
 
+private fun distance(magnitude: Double, nanoseconds: Long): Double {
+    val raw = magnitude / TimeUnit.SECONDS.toNanos(1)
+    return raw * nanoseconds
+}
+
 private fun MutableOffset.move(magnitude: Double, nanoseconds: Long, radians: Double) {
     val raw = magnitude / TimeUnit.SECONDS.toNanos(1)
-    val length = raw * nanoseconds
-    dX += length * kotlin.math.cos(radians)
-    dY += length * kotlin.math.sin(radians)
+    val distance = raw * nanoseconds
+    dX += distance * kotlin.math.cos(radians)
+    dY += distance * kotlin.math.sin(radians)
+}
+
+private fun MutableOffset.set(that: Offset) {
+    this.dX = that.dX
+    this.dY = that.dY
+    this.dZ = that.dZ
+}
+
+private operator fun MutableOffset.timesAssign(value: Double) {
+    this.dX *= value
+    this.dY *= value
+    this.dZ *= value
 }
 
 fun main() {
@@ -163,6 +180,7 @@ fun main() {
     GLFW.glfwSwapInterval(1)
     val picOffset = MutableOffset(dX = width / 2.0, dY = height / 2.0, dZ = 0.0)
     val camera = MutableOffset(dX = 0.0, dY = 0.0, dZ = 0.0)
+    var aZ = 0.0
     val onKeyCallback = object : GLFWKeyCallback() {
         override fun invoke(window: Long, key: Int, scancode: Int, action: Int, mods: Int) {
             if (action != GLFW.GLFW_RELEASE) return
@@ -192,9 +210,10 @@ fun main() {
     //
     val refreshRate = mode.refreshRate().toDouble()
     println("refreshRate: $refreshRate")
-    val timeMax = 100_000_000_000L
+    val timeMax = 100_000_000L // 100ms
     var timeNow = System.nanoTime()
     var timeLast = timeNow
+    val offset = MutableOffset(dX = 0.0, dY = 0.0, dZ = 0.0)
     while (!GLFW.glfwWindowShouldClose(windowId)) {
         GL11.glClear(GL11.GL_COLOR_BUFFER_BIT or GL11.GL_DEPTH_BUFFER_BIT)
         GLFW.glfwPollEvents()
@@ -218,7 +237,12 @@ fun main() {
             }
             if (dX != 0.0 || dY != 0.0) {
                 val radians = kotlin.math.atan2(x = dX, y = dY)
-                camera.move(magnitude = 24.0, nanoseconds = timeDiff, radians = radians)
+                camera.move(magnitude = 64.0, nanoseconds = timeDiff, radians = radians)
+            }
+            if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_Q) == GLFW.GLFW_PRESS) {
+                aZ += distance(magnitude = 1.0, nanoseconds = timeDiff)
+            } else if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_E) == GLFW.GLFW_PRESS) {
+                aZ -= distance(magnitude = 1.0, nanoseconds = timeDiff)
             }
         }
         //
@@ -232,16 +256,14 @@ fun main() {
         GL11.glLoadMatrixd(proj)
         //
         GL11.glMatrixMode(GL11.GL_MODELVIEW)
-        val rotation = MutableMatrix()
-        rotation.rotationZ(radians = kotlin.math.PI / 4.0)
         matrix.identity()
-        val offset = MutableOffset(
-            dX = -camera.dX + picOffset.dX,
-            dY = -camera.dY + picOffset.dY,
-            dZ = -camera.dZ,
-        )
+        matrix.translate(offset = picOffset)
+        val rotation = MutableMatrix()
+        rotation.rotationZ(radians = aZ)
+        matrix *= rotation
+        offset.set(that = camera)
+        offset *= -1.0
         matrix.translate(offset = offset)
-//        matrix *= rotation
         view.write(matrix = matrix)
         GL11.glLoadMatrixd(view)
         //
