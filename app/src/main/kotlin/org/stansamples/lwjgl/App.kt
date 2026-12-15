@@ -109,13 +109,13 @@ private fun MutableMatrix.translate(offset: Offset) {
     m33 += m30 * offset.dX + m31 * offset.dY + m32 * offset.dZ
 }
 
-private fun drawRect(x: Double, y: Double, green: Byte) {
-    GL11.glColor4ub(0xff.toByte(), green, 0x00.toByte(), 0xff.toByte())
+private fun drawRect(x: Double, y: Double, z: Double = 0.0, w: Double, red: Byte = 0x00.toByte(), green: Byte = 0x00.toByte()) {
+    GL11.glColor4ub(red, green, 0x00.toByte(), 0xff.toByte())
     GL11.glBegin(GL11.GL_TRIANGLE_STRIP)
-    GL11.glVertex3d(x, y, 0.0)
-    GL11.glVertex3d(x + 32.0, y, 0.0)
-    GL11.glVertex3d(x, y + 32.0, 0.0)
-    GL11.glVertex3d(x + 32.0, y + 32.0, 0.0)
+    GL11.glVertex3d(x, y, z)
+    GL11.glVertex3d(x + w, y, z)
+    GL11.glVertex3d(x, y + w, z)
+    GL11.glVertex3d(x + w, y + w, z)
     GL11.glEnd()
 }
 
@@ -214,6 +214,8 @@ fun main() {
     var timeNow = System.nanoTime()
     var timeLast = timeNow
     val offset = MutableOffset(dX = 0.0, dY = 0.0, dZ = 0.0)
+    val rotation = MutableMatrix()
+    val projection = MutableMatrix()
     while (!GLFW.glfwWindowShouldClose(windowId)) {
         GL11.glClear(GL11.GL_COLOR_BUFFER_BIT or GL11.GL_DEPTH_BUFFER_BIT)
         GLFW.glfwPollEvents()
@@ -237,7 +239,7 @@ fun main() {
             }
             if (dX != 0.0 || dY != 0.0) {
                 val radians = kotlin.math.atan2(x = dX, y = dY)
-                camera.move(magnitude = 64.0, nanoseconds = timeDiff, radians = radians)
+                camera.move(magnitude = 64.0, nanoseconds = timeDiff, radians = radians + aZ)
             }
             if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_Q) == GLFW.GLFW_PRESS) {
                 aZ += distance(magnitude = 1.0, nanoseconds = timeDiff)
@@ -247,19 +249,17 @@ fun main() {
         }
         //
         GL11.glMatrixMode(GL11.GL_PROJECTION)
-        val ortho = MutableMatrix()
-//        ortho.ortho(l = 0.0, t = 0.0, r = width, b = height, n = -1024.0, f = 1024.0) // ydown
-        ortho.ortho(l = 0.0, t = height, r = width, b = 0.0, n = -1024.0, f = 1024.0) // yup
+//        projection.ortho(l = 0.0, t = 0.0, r = width, b = height, n = -1024.0, f = 1024.0) // ydown
+        projection.ortho(l = 0.0, t = height, r = width, b = 0.0, n = -1024.0, f = 1024.0) // yup
         matrix.identity()
-        matrix *= ortho
+        matrix *= projection
         proj.write(matrix = matrix)
         GL11.glLoadMatrixd(proj)
         //
         GL11.glMatrixMode(GL11.GL_MODELVIEW)
         matrix.identity()
         matrix.translate(offset = picOffset)
-        val rotation = MutableMatrix()
-        rotation.rotationZ(radians = aZ)
+        rotation.rotationZ(radians = -aZ)
         matrix *= rotation
         offset.set(that = camera)
         offset *= -1.0
@@ -267,16 +267,21 @@ fun main() {
         view.write(matrix = matrix)
         GL11.glLoadMatrixd(view)
         //
-        drawRect(x = 32.0 * 1, y = 32.0 * 1, green = 0x00.toByte())
-        drawRect(x = 32.0 * 3, y = 32.0 * 1, green = 0x40.toByte())
-        drawRect(x = 32.0 * 1, y = 32.0 * 3, green = 0x80.toByte())
-        drawRect(x = 32.0 * 3, y = 32.0 * 3, green = 0xb0.toByte())
+        drawRect(x = 32.0 * 1, y = 32.0 * 1, w = 32.0, red = 0xff.toByte())
+        drawRect(x = 32.0 * 3, y = 32.0 * 1, w = 32.0, red = 0xff.toByte(), green = 0x40.toByte())
+        drawRect(x = 32.0 * 1, y = 32.0 * 3, w = 32.0, red = 0xff.toByte(), green = 0x80.toByte())
+        drawRect(x = 32.0 * 3, y = 32.0 * 3, w = 32.0, red = 0xff.toByte(), green = 0xb0.toByte())
         drawLine(x1 = 0.0, y1 = 0.0, x2 = 320.0, y2 = 0.0, red = 0xff.toByte())
         drawLine(x1 = 0.0, y1 = 0.0, x2 = 0.0, y2 = 320.0, green = 0xff.toByte())
         //
+        matrix.identity()
+        matrix.translate(offset = picOffset)
+        view.write(matrix = matrix)
+        GL11.glLoadMatrixd(view)
+        drawRect(x = -4.0, y = -4.0, w = 8.0, z = 1.0, green = 0xff.toByte())
+        //
         timeLast = timeNow
         GLFW.glfwSwapBuffers(windowId)
-        //
     }
     //
     glfwFreeCallbacks(windowId)
