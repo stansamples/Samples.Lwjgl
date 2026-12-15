@@ -101,6 +101,13 @@ private fun MutableMatrix.ortho(l: Double, t: Double, r: Double, b: Double, n: D
     this.m30 = 0.0;           this.m31 = 0.0;           this.m32 = 0.0;           this.m33 = 1.0
 }
 
+private fun MutableMatrix.translate(offset: Offset) {
+    m03 += m00 * offset.dX + m01 * offset.dY + m02 * offset.dZ
+    m13 += m10 * offset.dX + m11 * offset.dY + m12 * offset.dZ
+    m23 += m20 * offset.dX + m21 * offset.dY + m22 * offset.dZ
+    m33 += m30 * offset.dX + m31 * offset.dY + m32 * offset.dZ
+}
+
 private fun drawRect(x: Double, y: Double, green: Byte) {
     GL11.glColor4ub(0xff.toByte(), green, 0x00.toByte(), 0xff.toByte())
     GL11.glBegin(GL11.GL_TRIANGLE_STRIP)
@@ -108,6 +115,14 @@ private fun drawRect(x: Double, y: Double, green: Byte) {
     GL11.glVertex3d(x + 32.0, y, 0.0)
     GL11.glVertex3d(x, y + 32.0, 0.0)
     GL11.glVertex3d(x + 32.0, y + 32.0, 0.0)
+    GL11.glEnd()
+}
+
+private fun drawLine(x1: Double, y1: Double, x2: Double, y2: Double, red: Byte = 0x00.toByte(), green: Byte = 0x00.toByte()) {
+    GL11.glColor4ub(red, green, 0x00.toByte(), 0xff.toByte())
+    GL11.glBegin(GL11.GL_LINES)
+    GL11.glVertex3d(x1, y1, 0.0)
+    GL11.glVertex3d(x2, y2, 0.0)
     GL11.glEnd()
 }
 
@@ -152,7 +167,10 @@ fun main() {
     // todo size callback
     GLFW.glfwShowWindow(windowId)
     val matrix = MutableMatrix()
-    val buffer = BufferUtils.createDoubleBuffer(16)
+    val proj = BufferUtils.createDoubleBuffer(16)
+    val view = BufferUtils.createDoubleBuffer(16)
+    val picOffset = MutableOffset(dX = width / 2.0, dY = height / 2.0, dZ = 0.0)
+    val camera = MutableOffset(dX = 0.0, dY = 0.0, dZ = 0.0)
     //
     GL11.glLineWidth(1f)
     GL11.glEnable(GL11.GL_BLEND)
@@ -164,28 +182,39 @@ fun main() {
     GL11.glEnable(GL11.GL_DEPTH_TEST)
     GL11.glDepthFunc(GL11.GL_LESS)
     //
-    GL11.glMatrixMode(GL11.GL_PROJECTION)
-    val ortho = MutableMatrix()
-    ortho.ortho(l = 0.0, t = 0.0, r = width, b = height, n = -1024.0, f = 1024.0)
-    val rotation = MutableMatrix()
-    rotation.rotationZ(radians = kotlin.math.PI / 4.0)
-    matrix.identity()
-    matrix *= ortho
-    matrix *= rotation
-    buffer.write(matrix = matrix)
-    GL11.glLoadMatrixd(buffer)
-    //
-    GL11.glMatrixMode(GL11.GL_MODELVIEW)
-    GL11.glLoadIdentity()
-    //
     while (!GLFW.glfwWindowShouldClose(windowId)) {
         GL11.glClear(GL11.GL_COLOR_BUFFER_BIT or GL11.GL_DEPTH_BUFFER_BIT)
         GLFW.glfwPollEvents()
+        //
+        GL11.glMatrixMode(GL11.GL_PROJECTION)
+        val ortho = MutableMatrix()
+//        ortho.ortho(l = 0.0, t = 0.0, r = width, b = height, n = -1024.0, f = 1024.0) // ydown
+        ortho.ortho(l = 0.0, t = height, r = width, b = 0.0, n = -1024.0, f = 1024.0) // yup
+        matrix.identity()
+        matrix *= ortho
+        proj.write(matrix = matrix)
+        GL11.glLoadMatrixd(proj)
+        //
+        GL11.glMatrixMode(GL11.GL_MODELVIEW)
+        val rotation = MutableMatrix()
+        rotation.rotationZ(radians = kotlin.math.PI / 4.0)
+        matrix.identity()
+        val offset = MutableOffset(
+            dX = camera.dX + picOffset.dX,
+            dY = camera.dY + picOffset.dY,
+            dZ = camera.dZ,
+        )
+        matrix.translate(offset = offset)
+//        matrix *= rotation
+        view.write(matrix = matrix)
+        GL11.glLoadMatrixd(view)
         //
         drawRect(x = 32.0 * 1, y = 32.0 * 1, green = 0x00.toByte())
         drawRect(x = 32.0 * 3, y = 32.0 * 1, green = 0x40.toByte())
         drawRect(x = 32.0 * 1, y = 32.0 * 3, green = 0x80.toByte())
         drawRect(x = 32.0 * 3, y = 32.0 * 3, green = 0xb0.toByte())
+        drawLine(x1 = 0.0, y1 = 0.0, x2 = 320.0, y2 = 0.0, red = 0xff.toByte())
+        drawLine(x1 = 0.0, y1 = 0.0, x2 = 0.0, y2 = 320.0, green = 0xff.toByte())
         //
         GLFW.glfwSwapBuffers(windowId)
     }
