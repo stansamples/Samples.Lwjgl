@@ -31,8 +31,8 @@ private fun DoubleBuffer.write(matrix: Matrix) {
         .put(15, matrix.m33)
 }
 
-private fun drawRect(x: Double, y: Double, z: Double = 0.0, w: Double, red: Byte = 0x00.toByte(), green: Byte = 0x00.toByte()) {
-    GL11.glColor4ub(red, green, 0x00.toByte(), 0xff.toByte())
+private fun drawRect(x: Double, y: Double, z: Double = 0.0, w: Double, red: Byte = 0x00, green: Byte = 0x00, blue: Byte = 0x00) {
+    GL11.glColor4ub(red, green, blue, 0xff.toByte())
     GL11.glBegin(GL11.GL_TRIANGLE_STRIP)
     GL11.glVertex3d(x, y, z)
     GL11.glVertex3d(x + w, y, z)
@@ -41,11 +41,11 @@ private fun drawRect(x: Double, y: Double, z: Double = 0.0, w: Double, red: Byte
     GL11.glEnd()
 }
 
-private fun drawLine(x1: Double, y1: Double, x2: Double, y2: Double, red: Byte = 0x00.toByte(), green: Byte = 0x00.toByte()) {
-    GL11.glColor4ub(red, green, 0x00.toByte(), 0xff.toByte())
+private fun drawLine(x1: Double, y1: Double, z1: Double = 0.0, x2: Double, y2: Double, z2: Double = 0.0, red: Byte = 0x00, green: Byte = 0x00, blue: Byte = 0x00) {
+    GL11.glColor4ub(red, green, blue, 0xff.toByte())
     GL11.glBegin(GL11.GL_LINES)
-    GL11.glVertex3d(x1, y1, 0.0)
-    GL11.glVertex3d(x2, y2, 0.0)
+    GL11.glVertex3d(x1, y1, z1)
+    GL11.glVertex3d(x2, y2, z2)
     GL11.glEnd()
 }
 
@@ -171,9 +171,9 @@ fun main() {
         GL11.glLoadMatrixd(view)
         //
         drawRect(x = 32.0 * 1, y = 32.0 * 1, w = 32.0, red = 0xff.toByte())
-        drawRect(x = 32.0 * 3, y = 32.0 * 1, w = 32.0, red = 0xff.toByte(), green = 0x40.toByte())
-        drawRect(x = 32.0 * 1, y = 32.0 * 3, w = 32.0, red = 0xff.toByte(), green = 0x80.toByte())
-        drawRect(x = 32.0 * 3, y = 32.0 * 3, w = 32.0, red = 0xff.toByte(), green = 0xb0.toByte())
+        drawRect(x = 32.0 * 3, y = 32.0 * 1, w = 32.0, green = 0xff.toByte())
+        drawRect(x = 32.0 * 1, y = 32.0 * 3, w = 32.0, blue = 0xff.toByte())
+        drawRect(x = 32.0 * 3, y = 32.0 * 3, w = 32.0, red = 0xff.toByte(), green = 0xff.toByte())
         drawLine(x1 = 0.0, y1 = 0.0, x2 = 320.0, y2 = 0.0, red = 0xff.toByte())
         drawLine(x1 = 0.0, y1 = 0.0, x2 = 0.0, y2 = 320.0, green = 0xff.toByte())
         //
