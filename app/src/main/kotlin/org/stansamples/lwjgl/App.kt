@@ -5,6 +5,7 @@ import org.lwjgl.Version
 import org.lwjgl.glfw.Callbacks.glfwFreeCallbacks
 import org.lwjgl.glfw.GLFW
 import org.lwjgl.glfw.GLFWErrorCallback
+import org.lwjgl.glfw.GLFWFramebufferSizeCallbackI
 import org.lwjgl.glfw.GLFWKeyCallback
 import org.lwjgl.glfw.GLFWWindowSizeCallbackI
 import org.lwjgl.opengl.GL
@@ -50,9 +51,8 @@ private fun drawLine(x1: Double, y1: Double, z1: Double = 0.0, x2: Double, y2: D
     GL11.glEnd()
 }
 
-private fun distance(magnitude: Double, nanoseconds: Long): Double {
-    val raw = magnitude / TimeUnit.SECONDS.toNanos(1)
-    return raw * nanoseconds
+private fun distance(magnitude: Double, seconds: Double): Double {
+    return magnitude * seconds
 }
 
 fun main() {
@@ -82,6 +82,11 @@ fun main() {
     GLFW.glfwMakeContextCurrent(windowId)
     GL.createCapabilities()
     GLFW.glfwSwapInterval(1)
+    //
+    val fbWidth = IntArray(1)
+    val fbHeight = IntArray(1)
+    GLFW.glfwGetFramebufferSize(windowId, fbWidth, fbHeight)
+    GL11.glViewport(0, 0, fbWidth[0], fbHeight[0])
     //
     val picOffset = MutableOffset(dX = 0.0, dY = 0.0, dZ = 0.0)
     val camera = MutableOffset(dX = 0.0, dY = 0.0, dZ = 0.0)
@@ -116,7 +121,13 @@ fun main() {
         }
     }
     GLFW.glfwSetWindowSizeCallback(windowId, onSizeCallback)
-    // todo size callback
+    val onFramebufferCallback = object : GLFWFramebufferSizeCallbackI {
+        override fun invoke(window: Long, width: Int, height: Int) {
+            GL11.glViewport(0, 0, width, height)
+        }
+    }
+    GLFW.glfwSetFramebufferSizeCallback(windowId, onFramebufferCallback)
+    //
     GLFW.glfwShowWindow(windowId)
     //
     GL11.glLineWidth(1f)
@@ -131,14 +142,14 @@ fun main() {
     //
     val refreshRate = mode.refreshRate().toDouble()
     println("refreshRate: $refreshRate")
-    val timeMax = 100_000_000L // 100ms
-    var timeNow = System.nanoTime()
+    val timeMax = 0.1 // 100ms
+    var timeNow = System.nanoTime().toDouble() / 1_000_000_000.0
     var timeLast = timeNow
     while (!GLFW.glfwWindowShouldClose(windowId)) {
         GL11.glClear(GL11.GL_COLOR_BUFFER_BIT or GL11.GL_DEPTH_BUFFER_BIT)
         GLFW.glfwPollEvents()
         //
-        timeNow = System.nanoTime()
+        timeNow = System.nanoTime().toDouble() / 1_000_000_000.0
         val timeDiff = kotlin.math.min(timeNow - timeLast, timeMax)
         if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_LEFT_SHIFT) == GLFW.GLFW_PRESS) {
             var dX = 0.0
@@ -157,12 +168,12 @@ fun main() {
             }
             if (dX != 0.0 || dY != 0.0) {
                 val radians = kotlin.math.atan2(x = dX, y = dY)
-                camera.move(magnitude = 64.0, nanoseconds = timeDiff, radians = radians + aZ)
+                camera.move(magnitude = 64.0, seconds = timeDiff, radians = radians + aZ)
             }
             if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_Q) == GLFW.GLFW_PRESS) {
-                aZ += distance(magnitude = 1.0, nanoseconds = timeDiff)
+                aZ += distance(magnitude = 1.0, seconds = timeDiff)
             } else if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_E) == GLFW.GLFW_PRESS) {
-                aZ -= distance(magnitude = 1.0, nanoseconds = timeDiff)
+                aZ -= distance(magnitude = 1.0, seconds = timeDiff)
             }
         }
         //

@@ -1,7 +1,5 @@
 package org.stansamples.lwjgl
 
-import java.util.concurrent.TimeUnit
-
 internal interface Offset {
     val dX: Double
     val dY: Double
@@ -14,9 +12,8 @@ internal class MutableOffset(
     override var dZ: Double,
 ) : Offset
 
-internal fun MutableOffset.move(magnitude: Double, nanoseconds: Long, radians: Double) {
-    val raw = magnitude / TimeUnit.SECONDS.toNanos(1)
-    val distance = raw * nanoseconds
+internal fun MutableOffset.move(magnitude: Double, seconds: Double, radians: Double) {
+    val distance = magnitude * seconds
     dX += distance * kotlin.math.cos(radians)
     dY += distance * kotlin.math.sin(radians)
 }
