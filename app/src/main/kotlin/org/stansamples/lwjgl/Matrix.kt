@@ -55,6 +55,15 @@ internal fun MutableMatrix.identity() {
     m30 = 0.0; m31 = 0.0; m32 = 0.0; m33 = 1.0
 }
 
+internal fun MutableMatrix.rotationX(radians: Double) {
+    val c = kotlin.math.cos(radians)
+    val s = kotlin.math.sin(radians)
+    m00 = 1.0; m01 = 0.0; m02 = 0.0; m03 = 0.0
+    m10 = 0.0; m11 = c;   m12 = -s;  m13 = 0.0
+    m20 = 0.0; m21 = s;   m22 = c;   m23 = 0.0
+    m30 = 0.0; m31 = 0.0; m32 = 0.0; m33 = 1.0
+}
+
 internal fun MutableMatrix.rotationY(radians: Double) {
     val c = kotlin.math.cos(radians)
     val s = kotlin.math.sin(radians)

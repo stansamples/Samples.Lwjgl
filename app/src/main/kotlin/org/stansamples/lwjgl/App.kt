@@ -46,7 +46,7 @@ private fun drawRect(x: Double, y: Double, z: Double = 0.0, w: Double, red: Byte
     GL11.glEnd()
 }
 
-private fun drawLine(x1: Double, y1: Double, z1: Double = 0.0, x2: Double, y2: Double, z2: Double = 0.0, red: Byte = 0x00, green: Byte = 0x00, blue: Byte = 0x00) {
+private fun drawLine(x1: Double = 0.0, y1: Double = 0.0, z1: Double = 0.0, x2: Double = 0.0, y2: Double = 0.0, z2: Double = 0.0, red: Byte = 0x00, green: Byte = 0x00, blue: Byte = 0x00) {
     GL11.glColor4ub(red, green, blue, 0xff.toByte())
     GL11.glBegin(GL11.GL_LINES)
     GL11.glVertex3d(x1, y1, z1)
@@ -93,7 +93,7 @@ fun main() {
     //
     val picOffset = MutableOffset(dX = 0.0, dY = 0.0, dZ = 0.0)
     val camera = MutableOffset(dX = 0.0, dY = 0.0, dZ = 0.0)
-    var aZ = 0.0
+    val angle = MutableOffset(dX = 0.0, dY = 0.0, dZ = 0.0)
     val projection = MutableMatrix()
     val matrix = MutableMatrix()
     val proj = BufferUtils.createDoubleBuffer(16)
@@ -111,6 +111,16 @@ fun main() {
             when (key) {
                 GLFW.GLFW_KEY_ESCAPE -> {
                     GLFW.glfwSetWindowShouldClose(windowId, true)
+                }
+                GLFW.GLFW_KEY_R -> {
+                    if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_LEFT_SHIFT) == GLFW.GLFW_PRESS) {
+                        angle.dX = 0.0
+                        angle.dY = 0.0
+                        angle.dZ = 0.0
+                        camera.dX = 0.0
+                        camera.dY = 0.0
+                        camera.dZ = 0.0
+                    }
                 }
             }
         }
@@ -173,12 +183,21 @@ fun main() {
             }
             if (dX != 0.0 || dY != 0.0) {
                 val radians = kotlin.math.atan2(x = dX, y = dY)
-                camera.move(magnitude = 64.0, duration = timeDiff, radians = radians + aZ)
+                camera.move(magnitude = 64.0, duration = timeDiff, radians = radians + angle.dZ)
             }
-            if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_Q) == GLFW.GLFW_PRESS) {
-                aZ += distance(magnitude = 1.0, duration = timeDiff)
-            } else if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_E) == GLFW.GLFW_PRESS) {
-                aZ -= distance(magnitude = 1.0, duration = timeDiff)
+            if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_LEFT) == GLFW.GLFW_PRESS) {
+                angle.dY += distance(magnitude = 2.0, duration = timeDiff)
+                angle.dY %= (kotlin.math.PI * 2.0)
+            } else if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_RIGHT) == GLFW.GLFW_PRESS) {
+                angle.dY -= distance(magnitude = 2.0, duration = timeDiff)
+                angle.dY %= (kotlin.math.PI * 2.0)
+            }
+            if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_UP) == GLFW.GLFW_PRESS) {
+                angle.dX += distance(magnitude = 2.0, duration = timeDiff)
+                angle.dX %= (kotlin.math.PI * 2.0)
+            } else if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_DOWN) == GLFW.GLFW_PRESS) {
+                angle.dX -= distance(magnitude = 2.0, duration = timeDiff)
+                angle.dX %= (kotlin.math.PI * 2.0)
             }
         }
         //
@@ -191,7 +210,11 @@ fun main() {
         GL11.glMatrixMode(GL11.GL_MODELVIEW)
         matrix.identity()
         matrix.translate(offset = picOffset)
-        rotation.rotationZ(radians = -aZ)
+        rotation.rotationX(radians = -angle.dX)
+        matrix *= rotation
+        rotation.rotationY(radians = -angle.dY)
+        matrix *= rotation
+        rotation.rotationZ(radians = -angle.dZ)
         matrix *= rotation
         offset.set(that = camera)
         offset *= -1.0
@@ -203,8 +226,9 @@ fun main() {
         drawRect(x = 32.0 * 3, y = 32.0 * 1, w = 32.0, green = 0xff.toByte())
         drawRect(x = 32.0 * 1, y = 32.0 * 3, w = 32.0, blue = 0xff.toByte())
         drawRect(x = 32.0 * 3, y = 32.0 * 3, w = 32.0, red = 0xff.toByte(), green = 0xff.toByte())
-        drawLine(x1 = 0.0, y1 = 0.0, x2 = 320.0, y2 = 0.0, red = 0xff.toByte())
-        drawLine(x1 = 0.0, y1 = 0.0, x2 = 0.0, y2 = 320.0, green = 0xff.toByte())
+        drawLine(x2 = 320.0, red = 0xff.toByte())
+        drawLine(y2 = 320.0, green = 0xff.toByte())
+        drawLine(z2 = 320.0, blue = 0xff.toByte())
         //
         matrix.identity()
         matrix.translate(offset = picOffset)
