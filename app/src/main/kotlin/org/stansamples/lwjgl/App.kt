@@ -6,6 +6,7 @@ import org.lwjgl.glfw.Callbacks.glfwFreeCallbacks
 import org.lwjgl.glfw.GLFW
 import org.lwjgl.glfw.GLFWErrorCallback
 import org.lwjgl.glfw.GLFWKeyCallback
+import org.lwjgl.glfw.GLFWWindowSizeCallbackI
 import org.lwjgl.opengl.GL
 import org.lwjgl.opengl.GL11
 import org.lwjgl.system.MemoryUtil
@@ -62,12 +63,12 @@ fun main() {
     val monitorId = GLFW.glfwGetPrimaryMonitor()
     GLFW.glfwDefaultWindowHints()
     GLFW.glfwWindowHint(GLFW.GLFW_VISIBLE, GLFW.GLFW_TRUE)
-    GLFW.glfwWindowHint(GLFW.GLFW_RESIZABLE, GLFW.GLFW_FALSE)
-    val width = 640.0 // todo
-    val height = 480.0 // todo
+    GLFW.glfwWindowHint(GLFW.GLFW_RESIZABLE, GLFW.GLFW_TRUE)
+    val width = 640 // todo
+    val height = 480 // todo
     val windowId = GLFW.glfwCreateWindow(
-        width.toInt(),
-        height.toInt(),
+        width,
+        height,
         "Samples.Lwjgl",
         MemoryUtil.NULL,
         MemoryUtil.NULL,
@@ -75,15 +76,27 @@ fun main() {
     val mode = GLFW.glfwGetVideoMode(monitorId) ?: TODO()
     GLFW.glfwSetWindowPos(
         windowId,
-        mode.width().minus(width).div(2).toInt(),
-        mode.height().minus(height).div(2).toInt(),
+        mode.width().minus(width).div(2),
+        mode.height().minus(height).div(2),
     )
     GLFW.glfwMakeContextCurrent(windowId)
     GL.createCapabilities()
     GLFW.glfwSwapInterval(1)
-    val picOffset = MutableOffset(dX = width / 2.0, dY = height / 2.0, dZ = 0.0)
+    //
+    val picOffset = MutableOffset(dX = 0.0, dY = 0.0, dZ = 0.0)
     val camera = MutableOffset(dX = 0.0, dY = 0.0, dZ = 0.0)
     var aZ = 0.0
+    val projection = MutableMatrix()
+    val matrix = MutableMatrix()
+    val proj = BufferUtils.createDoubleBuffer(16)
+    val view = BufferUtils.createDoubleBuffer(16)
+    val offset = MutableOffset(dX = 0.0, dY = 0.0, dZ = 0.0)
+    val rotation = MutableMatrix()
+    //
+    picOffset.dX = width / 2.0
+    picOffset.dY = height / 2.0
+    projection.ortho(l = 0.0, t = height.toDouble(), r = width.toDouble(), b = 0.0, n = -1024.0, f = 1024.0)
+    //
     val onKeyCallback = object : GLFWKeyCallback() {
         override fun invoke(window: Long, key: Int, scancode: Int, action: Int, mods: Int) {
             if (action != GLFW.GLFW_RELEASE) return
@@ -95,11 +108,16 @@ fun main() {
         }
     }
     GLFW.glfwSetKeyCallback(windowId, onKeyCallback)
+    val onSizeCallback = object : GLFWWindowSizeCallbackI {
+        override fun invoke(window: Long, width: Int, height: Int) {
+            picOffset.dX = width / 2.0
+            picOffset.dY = height / 2.0
+            projection.ortho(l = 0.0, t = height.toDouble(), r = width.toDouble(), b = 0.0, n = -1024.0, f = 1024.0)
+        }
+    }
+    GLFW.glfwSetWindowSizeCallback(windowId, onSizeCallback)
     // todo size callback
     GLFW.glfwShowWindow(windowId)
-    val matrix = MutableMatrix()
-    val proj = BufferUtils.createDoubleBuffer(16)
-    val view = BufferUtils.createDoubleBuffer(16)
     //
     GL11.glLineWidth(1f)
     GL11.glEnable(GL11.GL_BLEND)
@@ -116,9 +134,6 @@ fun main() {
     val timeMax = 100_000_000L // 100ms
     var timeNow = System.nanoTime()
     var timeLast = timeNow
-    val offset = MutableOffset(dX = 0.0, dY = 0.0, dZ = 0.0)
-    val rotation = MutableMatrix()
-    val projection = MutableMatrix()
     while (!GLFW.glfwWindowShouldClose(windowId)) {
         GL11.glClear(GL11.GL_COLOR_BUFFER_BIT or GL11.GL_DEPTH_BUFFER_BIT)
         GLFW.glfwPollEvents()
@@ -152,8 +167,6 @@ fun main() {
         }
         //
         GL11.glMatrixMode(GL11.GL_PROJECTION)
-//        projection.ortho(l = 0.0, t = 0.0, r = width, b = height, n = -1024.0, f = 1024.0) // ydown
-        projection.ortho(l = 0.0, t = height, r = width, b = 0.0, n = -1024.0, f = 1024.0) // yup
         matrix.identity()
         matrix *= projection
         proj.write(matrix = matrix)
