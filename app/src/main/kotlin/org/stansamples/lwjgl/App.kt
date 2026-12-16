@@ -199,6 +199,13 @@ fun main() {
                 angle.dX -= distance(magnitude = 2.0, duration = timeDiff)
                 angle.dX %= (kotlin.math.PI * 2.0)
             }
+            if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_Q) == GLFW.GLFW_PRESS) {
+                angle.dZ += distance(magnitude = 2.0, duration = timeDiff)
+                angle.dZ %= (kotlin.math.PI * 2.0)
+            } else if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_E) == GLFW.GLFW_PRESS) {
+                angle.dZ -= distance(magnitude = 2.0, duration = timeDiff)
+                angle.dZ %= (kotlin.math.PI * 2.0)
+            }
         }
         //
         GL11.glMatrixMode(GL11.GL_PROJECTION)
@@ -229,6 +236,7 @@ fun main() {
         drawLine(x2 = 320.0, red = 0xff.toByte())
         drawLine(y2 = 320.0, green = 0xff.toByte())
         drawLine(z2 = 320.0, blue = 0xff.toByte())
+        drawRect(x = camera.dX - 8.0, y = camera.dY - 8.0, w = 16.0, red = 0xff.toByte(), blue = 0xff.toByte())
         //
         matrix.identity()
         matrix.translate(offset = picOffset)
