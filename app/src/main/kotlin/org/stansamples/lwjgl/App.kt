@@ -12,7 +12,10 @@ import org.lwjgl.opengl.GL
 import org.lwjgl.opengl.GL11
 import org.lwjgl.system.MemoryUtil
 import java.nio.DoubleBuffer
-import java.util.concurrent.TimeUnit
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.nanoseconds
+import kotlin.time.TimeSource
 
 private fun DoubleBuffer.write(matrix: Matrix) {
          put(0,  matrix.m00)
@@ -51,8 +54,8 @@ private fun drawLine(x1: Double, y1: Double, z1: Double = 0.0, x2: Double, y2: D
     GL11.glEnd()
 }
 
-private fun distance(magnitude: Double, seconds: Double): Double {
-    return magnitude * seconds
+private fun distance(magnitude: Double, duration: Duration): Double {
+    return magnitude * duration.inWholeNanoseconds / 1_000_000_000.0
 }
 
 fun main() {
@@ -142,15 +145,17 @@ fun main() {
     //
     val refreshRate = mode.refreshRate().toDouble()
     println("refreshRate: $refreshRate")
-    val timeMax = 0.1 // 100ms
-    var timeNow = System.nanoTime().toDouble() / 1_000_000_000.0
-    var timeLast = timeNow
-    while (!GLFW.glfwWindowShouldClose(windowId)) {
+    val timeMax = 100.milliseconds
+    var timeMarkNow = TimeSource.Monotonic.markNow()
+    var timeMarkLast = timeMarkNow
+    GLFW.glfwSwapBuffers(windowId)
+    do {
         GL11.glClear(GL11.GL_COLOR_BUFFER_BIT or GL11.GL_DEPTH_BUFFER_BIT)
         GLFW.glfwPollEvents()
         //
-        timeNow = System.nanoTime().toDouble() / 1_000_000_000.0
-        val timeDiff = kotlin.math.min(timeNow - timeLast, timeMax)
+        timeMarkNow = TimeSource.Monotonic.markNow()
+        var timeDiff = timeMarkNow - timeMarkLast
+        if (timeDiff > timeMax) timeDiff = timeMax
         if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_LEFT_SHIFT) == GLFW.GLFW_PRESS) {
             var dX = 0.0
             var dY = 0.0
@@ -168,12 +173,12 @@ fun main() {
             }
             if (dX != 0.0 || dY != 0.0) {
                 val radians = kotlin.math.atan2(x = dX, y = dY)
-                camera.move(magnitude = 64.0, seconds = timeDiff, radians = radians + aZ)
+                camera.move(magnitude = 64.0, duration = timeDiff, radians = radians + aZ)
             }
             if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_Q) == GLFW.GLFW_PRESS) {
-                aZ += distance(magnitude = 1.0, seconds = timeDiff)
+                aZ += distance(magnitude = 1.0, duration = timeDiff)
             } else if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_E) == GLFW.GLFW_PRESS) {
-                aZ -= distance(magnitude = 1.0, seconds = timeDiff)
+                aZ -= distance(magnitude = 1.0, duration = timeDiff)
             }
         }
         //
@@ -207,9 +212,9 @@ fun main() {
         GL11.glLoadMatrixd(view)
         drawRect(x = -4.0, y = -4.0, w = 8.0, z = 1.0, green = 0xff.toByte())
         //
-        timeLast = timeNow
+        timeMarkLast = timeMarkNow
         GLFW.glfwSwapBuffers(windowId)
-    }
+    } while (!GLFW.glfwWindowShouldClose(windowId))
     //
     glfwFreeCallbacks(windowId)
     GLFW.glfwDestroyWindow(windowId)

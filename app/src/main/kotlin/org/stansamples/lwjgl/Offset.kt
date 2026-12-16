@@ -1,5 +1,7 @@
 package org.stansamples.lwjgl
 
+import kotlin.time.Duration
+
 internal interface Offset {
     val dX: Double
     val dY: Double
@@ -12,8 +14,8 @@ internal class MutableOffset(
     override var dZ: Double,
 ) : Offset
 
-internal fun MutableOffset.move(magnitude: Double, seconds: Double, radians: Double) {
-    val distance = magnitude * seconds
+internal fun MutableOffset.move(magnitude: Double, duration: Duration, radians: Double) {
+    val distance = magnitude * duration.inWholeNanoseconds / 1_000_000_000.0
     dX += distance * kotlin.math.cos(radians)
     dY += distance * kotlin.math.sin(radians)
 }
