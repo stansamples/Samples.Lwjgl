@@ -29,6 +29,7 @@ dependencies {
     implementation("org.lwjgl:lwjgl:3.4.3")
     implementation("org.lwjgl:lwjgl-glfw:3.4.3")
     implementation("org.lwjgl:lwjgl-opengl:3.4.3")
+    implementation("org.lwjgl:lwjgl-freetype:3.4.3")
     val classifier = when ("${platform}-${arch}") {
         "macos-arm64" -> "natives-macos-arm64"
         else -> TODO()
@@ -36,4 +37,5 @@ dependencies {
     runtimeOnly("org.lwjgl:lwjgl:3.4.3:$classifier")
     runtimeOnly("org.lwjgl:lwjgl-glfw:3.4.3:$classifier")
     runtimeOnly("org.lwjgl:lwjgl-opengl:3.4.3:$classifier")
+    runtimeOnly("org.lwjgl:lwjgl-freetype:3.4.3:$classifier")
 }

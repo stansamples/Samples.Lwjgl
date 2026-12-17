@@ -10,11 +10,22 @@ import org.lwjgl.glfw.GLFWKeyCallback
 import org.lwjgl.glfw.GLFWWindowSizeCallbackI
 import org.lwjgl.opengl.GL
 import org.lwjgl.opengl.GL11
+import org.lwjgl.system.MemoryStack.stackPush
 import org.lwjgl.system.MemoryUtil
+import org.lwjgl.util.freetype.FT_Face
+import org.lwjgl.util.freetype.FreeType
+import org.lwjgl.util.freetype.FreeType.FT_Done_Face
+import org.lwjgl.util.freetype.FreeType.FT_Done_FreeType
+import org.lwjgl.util.freetype.FreeType.FT_Init_FreeType
+import org.lwjgl.util.freetype.FreeType.FT_Load_Char
+import org.lwjgl.util.freetype.FreeType.FT_New_Memory_Face
+import org.lwjgl.util.freetype.FreeType.FT_Set_Pixel_Sizes
+import java.nio.ByteBuffer
 import java.nio.DoubleBuffer
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.nanoseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
 private fun DoubleBuffer.write(matrix: Matrix) {
@@ -58,6 +69,161 @@ private fun distance(magnitude: Double, duration: Duration): Double {
     return magnitude * duration.inWholeNanoseconds / 1_000_000_000.0
 }
 
+private fun getTexture(width: Int, height: Int): Int {
+    val id = GL11.glGenTextures()
+    GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 1)
+    GL11.glBindTexture(GL11.GL_TEXTURE_2D, id)
+    val buffer: ByteBuffer? = null
+    GL11.glTexImage2D(
+        GL11.GL_TEXTURE_2D,
+        0,
+        GL11.GL_ALPHA,
+        width,
+        height,
+        0,
+        GL11.GL_ALPHA,
+        GL11.GL_UNSIGNED_BYTE,
+        buffer,
+    )
+    GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR)
+    GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR)
+    return id
+}
+
+private fun font(name: String, fontHeight: Int): FTAtlas {
+    val fontBytes = Thread.currentThread()
+        .contextClassLoader
+        .getResourceAsStream(name)!!.use { it.readBytes() }
+    val buffer = ByteBuffer
+        .allocateDirect(fontBytes.size)
+        .put(fontBytes)
+        .flip()
+    stackPush().use { stack ->
+        val lib = stack.mallocPointer(1)
+        FT_Init_FreeType(lib) // todo FreeType.FT_Err_Ok
+        val pointer = stack.mallocPointer(1)
+        val faceIndex: Long = 0
+        FT_New_Memory_Face(lib.get(0), buffer, faceIndex, pointer) // todo FreeType.FT_Err_Ok
+        val ftFace = FT_Face.create(pointer.get(0))
+        //
+        FT_Set_Pixel_Sizes(ftFace, 0, fontHeight) // todo FreeType.FT_Err_Ok
+        val size = ftFace.size() ?: TODO("FTTextDrawer:getAtlas: no size!")
+        val metrics = size.metrics()
+        val ascender = metrics.ascender() shr 6
+        val descender = metrics.descender() shr 6
+        val glyphs = mutableMapOf<Int, FTGlyph>()
+        var width = 0
+        val padding = 4
+        for (code in 0..127) {
+            FT_Load_Char(ftFace, code.toLong(), FreeType.FT_LOAD_DEFAULT)  // todo FreeType.FT_Err_Ok
+            val glyph = ftFace.glyph() ?: continue
+            val index = FreeType.FT_Get_Char_Index(ftFace, code.toLong())
+            if (index == 0) continue
+            val bitmap = glyph.bitmap()
+            val advance = glyph.advance().x() shr 6
+            val bw = bitmap.width()
+            val bh = bitmap.rows()
+            glyphs[code] = FTGlyph(
+                width = bw,
+                height = bh,
+                x = width,
+                advance = advance,
+                left = glyph.bitmap_left(),
+                top = glyph.bitmap_top(),
+            )
+            if (bw > 0 && bh > 0) {
+                width += bw + padding
+            }
+        }
+        val height = glyphs.values.maxOfOrNull { it.height } ?: TODO()
+        val id = getTexture(height = height, width = width)
+        for ((code, glyph) in glyphs) {
+            if (glyph.width == 0 || glyph.height == 0) continue
+            FT_Load_Char(ftFace, code.toLong(), FreeType.FT_LOAD_RENDER)  // todo FreeType.FT_Err_Ok
+            val bitmap = ftFace.glyph()?.bitmap() ?: TODO()
+            val buffer = bitmap.buffer(glyph.width * glyph.height) ?: TODO()
+            GL11.glTexSubImage2D(
+                GL11.GL_TEXTURE_2D,
+                0,
+                glyph.x,
+                0,
+                glyph.width,
+                glyph.height,
+                GL11.GL_ALPHA,
+                GL11.GL_UNSIGNED_BYTE,
+                buffer,
+            )
+        }
+        //
+        FT_Done_Face(ftFace) // todo FreeType.FT_Err_Ok
+        FT_Done_FreeType(lib.get(0)) // todo FreeType.FT_Err_Ok
+        return FTAtlas(
+            id = id,
+            width = width,
+            height = height,
+            ascender = ascender,
+            descender = descender,
+            glyphs = glyphs,
+        )
+    }
+}
+
+private fun draw(
+    atlas: FTAtlas,
+    glyph: FTGlyph,
+    x: Double,
+    y: Double,
+    z: Double,
+) {
+    val ipw = 1.0 / atlas.width
+    val iph = 1.0 / atlas.height
+    //
+    val x0 = x + glyph.left
+    val y0 = y + (atlas.ascender - glyph.top)
+    val x1 = x0 + glyph.width
+    val y1 = y0 + glyph.height
+    val s0 = glyph.x * ipw
+    val t0 = 0.0
+    val s1 = (glyph.x + glyph.width) * ipw
+    val t1 = glyph.height * iph
+    //
+    GL11.glTexCoord2d(s0, t0)
+    GL11.glVertex3d(x0, y0, z)
+    GL11.glTexCoord2d(s1, t0)
+    GL11.glVertex3d(x1, y0, z)
+    GL11.glTexCoord2d(s1, t1)
+    GL11.glVertex3d(x1, y1, z)
+    GL11.glTexCoord2d(s0, t1)
+    GL11.glVertex3d(x0, y1, z)
+}
+
+private fun draw(
+    atlas: FTAtlas,
+    x: Double = 0.0,
+    y: Double = 0.0,
+    z: Double = 0.0,
+    text: CharSequence,
+) {
+    var i = x
+    GL11.glEnable(GL11.GL_TEXTURE_2D)
+    GL11.glBindTexture(GL11.GL_TEXTURE_2D, atlas.id)
+    GL11.glColor4ub(0x00.toByte(), 0xff.toByte(), 0x00.toByte(), 0xff.toByte())
+    GL11.glBegin(GL11.GL_QUADS)
+    for (char in text) {
+        val glyph = atlas.glyphs[char.code] ?: continue
+        draw(
+            atlas = atlas,
+            glyph = glyph,
+            x = i,
+            y = y,
+            z = z,
+        )
+        i += glyph.advance
+    }
+    GL11.glEnd()
+    GL11.glDisable(GL11.GL_TEXTURE_2D)
+}
+
 fun main() {
     println("Hello Lwjgl:${Version.getVersion()}!")
     //
@@ -86,24 +252,29 @@ fun main() {
     GL.createCapabilities()
     GLFW.glfwSwapInterval(1)
     //
+    val atlas = font(name = "jb.ttf", fontHeight = 24)
+//    val atlas = font(name = "roboto.ttf", fontHeight = 24)
+    //
     val fbWidth = IntArray(1)
     val fbHeight = IntArray(1)
     GLFW.glfwGetFramebufferSize(windowId, fbWidth, fbHeight)
     GL11.glViewport(0, 0, fbWidth[0], fbHeight[0])
     //
-    val picOffset = MutableOffset(dX = 0.0, dY = 0.0, dZ = 0.0)
+    val center = MutableOffset(dX = 0.0, dY = 0.0, dZ = 0.0)
     val camera = MutableOffset(dX = 0.0, dY = 0.0, dZ = 0.0)
     val angle = MutableOffset(dX = 0.0, dY = 0.0, dZ = 0.0)
-    val projection = MutableMatrix()
+    val yup = MutableMatrix()
+    val ydown = MutableMatrix()
     val matrix = MutableMatrix()
     val proj = BufferUtils.createDoubleBuffer(16)
     val view = BufferUtils.createDoubleBuffer(16)
     val offset = MutableOffset(dX = 0.0, dY = 0.0, dZ = 0.0)
     val rotation = MutableMatrix()
     //
-    picOffset.dX = width / 2.0
-    picOffset.dY = height / 2.0
-    projection.ortho(l = 0.0, t = height.toDouble(), r = width.toDouble(), b = 0.0, n = -1024.0, f = 1024.0)
+    center.dX = width / 2.0
+    center.dY = height / 2.0
+    yup.ortho(l = 0.0, t = height.toDouble(), r = width.toDouble(), b = 0.0, n = -1024.0, f = 1024.0)
+    ydown.ortho(l = 0.0, t = 0.0, r = width.toDouble(), b = height.toDouble(), n = -1024.0, f = 1024.0)
     //
     val onKeyCallback = object : GLFWKeyCallback() {
         override fun invoke(window: Long, key: Int, scancode: Int, action: Int, mods: Int) {
@@ -128,9 +299,10 @@ fun main() {
     GLFW.glfwSetKeyCallback(windowId, onKeyCallback)
     val onSizeCallback = object : GLFWWindowSizeCallbackI {
         override fun invoke(window: Long, width: Int, height: Int) {
-            picOffset.dX = width / 2.0
-            picOffset.dY = height / 2.0
-            projection.ortho(l = 0.0, t = height.toDouble(), r = width.toDouble(), b = 0.0, n = -1024.0, f = 1024.0)
+            center.dX = width / 2.0
+            center.dY = height / 2.0
+            yup.ortho(l = 0.0, t = height.toDouble(), r = width.toDouble(), b = 0.0, n = -1024.0, f = 1024.0)
+            ydown.ortho(l = 0.0, t = 0.0, r = width.toDouble(), b = height.toDouble(), n = -1024.0, f = 1024.0)
         }
     }
     GLFW.glfwSetWindowSizeCallback(windowId, onSizeCallback)
@@ -150,7 +322,6 @@ fun main() {
     GL11.glDisable(GL11.GL_POINT_SMOOTH)
     GL11.glDisable(GL11.GL_LINE_SMOOTH)
     GL11.glDisable(GL11.GL_POLYGON_SMOOTH)
-    GL11.glEnable(GL11.GL_DEPTH_TEST)
     GL11.glDepthFunc(GL11.GL_LESS)
     //
     val refreshRate = mode.refreshRate().toDouble()
@@ -159,12 +330,23 @@ fun main() {
     var timeMarkNow = TimeSource.Monotonic.markNow()
     var timeMarkLast = timeMarkNow
     GLFW.glfwSwapBuffers(windowId)
+    var fpsElapsed = Duration.ZERO
+    var fpsFrames = 0
+    var fps = 0.0
     do {
         GL11.glClear(GL11.GL_COLOR_BUFFER_BIT or GL11.GL_DEPTH_BUFFER_BIT)
         GLFW.glfwPollEvents()
+        GL11.glEnable(GL11.GL_DEPTH_TEST)
         //
         timeMarkNow = TimeSource.Monotonic.markNow()
         var timeDiff = timeMarkNow - timeMarkLast
+        fpsElapsed += timeDiff
+        fpsFrames++
+        if (fpsElapsed >= 500.milliseconds) {
+            fps = fpsFrames * (1.seconds / fpsElapsed)
+            fpsElapsed = Duration.ZERO
+            fpsFrames = 0
+        }
         if (timeDiff > timeMax) timeDiff = timeMax
         if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_LEFT_SHIFT) == GLFW.GLFW_PRESS) {
             var dX = 0.0
@@ -210,13 +392,13 @@ fun main() {
         //
         GL11.glMatrixMode(GL11.GL_PROJECTION)
         matrix.identity()
-        matrix *= projection
+        matrix *= yup
         proj.write(matrix = matrix)
         GL11.glLoadMatrixd(proj)
         //
         GL11.glMatrixMode(GL11.GL_MODELVIEW)
         matrix.identity()
-        matrix.translate(offset = picOffset)
+        matrix.translate(offset = center)
         rotation.rotationX(radians = -angle.dX)
         matrix *= rotation
         rotation.rotationY(radians = -angle.dY)
@@ -238,11 +420,23 @@ fun main() {
         drawLine(z2 = 320.0, blue = 0xff.toByte())
         drawRect(x = camera.dX - 8.0, y = camera.dY - 8.0, w = 16.0, red = 0xff.toByte(), blue = 0xff.toByte())
         //
+        GL11.glDisable(GL11.GL_DEPTH_TEST)
         matrix.identity()
-        matrix.translate(offset = picOffset)
+        matrix.translate(offset = center)
         view.write(matrix = matrix)
         GL11.glLoadMatrixd(view)
-        drawRect(x = -4.0, y = -4.0, w = 8.0, z = 1.0, green = 0xff.toByte())
+        drawRect(x = -4.0, y = -4.0, w = 8.0, green = 0xff.toByte())
+        //
+        GL11.glMatrixMode(GL11.GL_PROJECTION)
+        matrix.identity()
+        matrix *= ydown
+        proj.write(matrix = matrix)
+        GL11.glLoadMatrixd(proj)
+        GL11.glMatrixMode(GL11.GL_MODELVIEW)
+        matrix.identity()
+        view.write(matrix = matrix)
+        GL11.glLoadMatrixd(view)
+        draw(atlas = atlas, x = 8.0, y = 8.0, text = String.format("%6.2f", fps))
         //
         timeMarkLast = timeMarkNow
         GLFW.glfwSwapBuffers(windowId)
