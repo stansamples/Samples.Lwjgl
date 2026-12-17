@@ -262,9 +262,9 @@ fun main() {
     val center = MutableOffset(dX = 0.0, dY = 0.0, dZ = 0.0)
     val camera = MutableOffset(dX = 512.0, dY = 512.0, dZ = 512.0)
     val angle = MutableOffset(
-        dX = kotlin.math.acos(1.0 / kotlin.math.sqrt(3.0)),
+        dX = 0.955,
         dY = 0.0,
-        dZ = Math.toRadians(135.0),
+        dZ = 2.356,
     )
     val yup = MutableMatrix()
     val ydown = MutableMatrix()
@@ -303,11 +303,11 @@ fun main() {
                 }
                 GLFW.GLFW_KEY_R -> {
                     if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_LEFT_SHIFT) == GLFW.GLFW_PRESS) {
-                        angle.dX = 0.0
+                        angle.dX = 0.955
                         angle.dY = 0.0
-                        angle.dZ = 0.0
-                        camera.dX = 0.0
-                        camera.dY = 0.0
+                        angle.dZ = 2.356
+                        camera.dX = 512.0
+                        camera.dY = 512.0
                         camera.dZ = 512.0
                     }
                 }
@@ -399,19 +399,21 @@ fun main() {
                 val radians = kotlin.math.atan2(x = dX, y = dY)
                 camera.move(magnitude = 64.0, duration = timeDiff, radians = radians + angle.dZ)
             }
-            if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_LEFT) == GLFW.GLFW_PRESS) {
-                angle.dY += distance(magnitude = 2.0, duration = timeDiff)
-                angle.dY %= (kotlin.math.PI * 2.0)
-            } else if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_RIGHT) == GLFW.GLFW_PRESS) {
-                angle.dY -= distance(magnitude = 2.0, duration = timeDiff)
-                angle.dY %= (kotlin.math.PI * 2.0)
-            }
+//            if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_LEFT) == GLFW.GLFW_PRESS) {
+//                angle.dY += distance(magnitude = 2.0, duration = timeDiff)
+//                angle.dY %= (kotlin.math.PI * 2.0)
+//            } else if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_RIGHT) == GLFW.GLFW_PRESS) {
+//                angle.dY -= distance(magnitude = 2.0, duration = timeDiff)
+//                angle.dY %= (kotlin.math.PI * 2.0)
+//            }
             if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_UP) == GLFW.GLFW_PRESS) {
                 angle.dX += distance(magnitude = 2.0, duration = timeDiff)
                 angle.dX %= (kotlin.math.PI * 2.0)
+                angle.dX = kotlin.math.min(angle.dX, kotlin.math.PI / 8 * 3)
             } else if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_DOWN) == GLFW.GLFW_PRESS) {
                 angle.dX -= distance(magnitude = 2.0, duration = timeDiff)
                 angle.dX %= (kotlin.math.PI * 2.0)
+                angle.dX = kotlin.math.max(angle.dX, kotlin.math.PI / 8)
             }
             if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_Q) == GLFW.GLFW_PRESS) {
                 angle.dZ += distance(magnitude = 2.0, duration = timeDiff)
