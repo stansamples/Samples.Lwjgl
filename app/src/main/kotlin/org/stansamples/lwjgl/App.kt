@@ -6,7 +6,7 @@ import org.lwjgl.glfw.Callbacks.glfwFreeCallbacks
 import org.lwjgl.glfw.GLFW
 import org.lwjgl.glfw.GLFWErrorCallback
 import org.lwjgl.glfw.GLFWFramebufferSizeCallbackI
-import org.lwjgl.glfw.GLFWKeyCallback
+import org.lwjgl.glfw.GLFWKeyCallbackI
 import org.lwjgl.glfw.GLFWWindowSizeCallbackI
 import org.lwjgl.opengl.GL
 import org.lwjgl.opengl.GL11
@@ -24,7 +24,6 @@ import java.nio.ByteBuffer
 import java.nio.DoubleBuffer
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
@@ -261,10 +260,15 @@ fun main() {
     GL11.glViewport(0, 0, fbWidth[0], fbHeight[0])
     //
     val center = MutableOffset(dX = 0.0, dY = 0.0, dZ = 0.0)
-    val camera = MutableOffset(dX = 0.0, dY = 0.0, dZ = 0.0)
-    val angle = MutableOffset(dX = 0.0, dY = 0.0, dZ = 0.0)
+    val camera = MutableOffset(dX = 512.0, dY = 512.0, dZ = 512.0)
+    val angle = MutableOffset(
+        dX = kotlin.math.acos(1.0 / kotlin.math.sqrt(3.0)),
+        dY = 0.0,
+        dZ = Math.toRadians(135.0),
+    )
     val yup = MutableMatrix()
     val ydown = MutableMatrix()
+    val pers = MutableMatrix()
     val matrix = MutableMatrix()
     val proj = BufferUtils.createDoubleBuffer(16)
     val view = BufferUtils.createDoubleBuffer(16)
@@ -273,10 +277,24 @@ fun main() {
     //
     center.dX = width / 2.0
     center.dY = height / 2.0
-    yup.ortho(l = 0.0, t = height.toDouble(), r = width.toDouble(), b = 0.0, n = -1024.0, f = 1024.0)
+//    yup.ortho(l = 0.0, t = height.toDouble(), r = width.toDouble(), b = 0.0, n = -1024.0, f = 1024.0)
+    yup.ortho(
+        l = -width / 2.0,
+        t = height / 2.0,
+        r = width / 2.0,
+        b = -height / 2.0,
+        n = 1.0,
+        f = 1024.0,
+    )
     ydown.ortho(l = 0.0, t = 0.0, r = width.toDouble(), b = height.toDouble(), n = -1024.0, f = 1024.0)
+    pers.perspective(
+        fovY = Math.toRadians(60.0),
+        aspect = width.toDouble() / height.toDouble(),
+        n = 1.0,
+        f = 1024.0,
+    )
     //
-    val onKeyCallback = object : GLFWKeyCallback() {
+    val onKeyCallback = object : GLFWKeyCallbackI {
         override fun invoke(window: Long, key: Int, scancode: Int, action: Int, mods: Int) {
             if (action != GLFW.GLFW_RELEASE) return
             when (key) {
@@ -290,7 +308,7 @@ fun main() {
                         angle.dZ = 0.0
                         camera.dX = 0.0
                         camera.dY = 0.0
-                        camera.dZ = 0.0
+                        camera.dZ = 512.0
                     }
                 }
             }
@@ -301,8 +319,22 @@ fun main() {
         override fun invoke(window: Long, width: Int, height: Int) {
             center.dX = width / 2.0
             center.dY = height / 2.0
-            yup.ortho(l = 0.0, t = height.toDouble(), r = width.toDouble(), b = 0.0, n = -1024.0, f = 1024.0)
+//            yup.ortho(l = 0.0, t = height.toDouble(), r = width.toDouble(), b = 0.0, n = -1024.0, f = 1024.0)
+            yup.ortho(
+                l = -width / 2.0,
+                t = height / 2.0,
+                r = width / 2.0,
+                b = -height / 2.0,
+                n = 1.0,
+                f = 1024.0,
+            )
             ydown.ortho(l = 0.0, t = 0.0, r = width.toDouble(), b = height.toDouble(), n = -1024.0, f = 1024.0)
+            pers.perspective(
+                fovY = Math.toRadians(60.0),
+                aspect = width.toDouble() / height.toDouble(),
+                n = 1.0,
+                f = 1024.0,
+            )
         }
     }
     GLFW.glfwSetWindowSizeCallback(windowId, onSizeCallback)
@@ -367,6 +399,7 @@ fun main() {
                 val radians = kotlin.math.atan2(x = dX, y = dY)
                 camera.move(magnitude = 64.0, duration = timeDiff, radians = radians + angle.dZ)
             }
+            /*
             if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_LEFT) == GLFW.GLFW_PRESS) {
                 angle.dY += distance(magnitude = 2.0, duration = timeDiff)
                 angle.dY %= (kotlin.math.PI * 2.0)
@@ -374,6 +407,7 @@ fun main() {
                 angle.dY -= distance(magnitude = 2.0, duration = timeDiff)
                 angle.dY %= (kotlin.math.PI * 2.0)
             }
+            */
             if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_UP) == GLFW.GLFW_PRESS) {
                 angle.dX += distance(magnitude = 2.0, duration = timeDiff)
                 angle.dX %= (kotlin.math.PI * 2.0)
@@ -398,7 +432,7 @@ fun main() {
         //
         GL11.glMatrixMode(GL11.GL_MODELVIEW)
         matrix.identity()
-        matrix.translate(offset = center)
+//        matrix.translate(offset = center)
         rotation.rotationX(radians = -angle.dX)
         matrix *= rotation
         rotation.rotationY(radians = -angle.dY)
@@ -411,14 +445,20 @@ fun main() {
         view.write(matrix = matrix)
         GL11.glLoadMatrixd(view)
         //
-        drawRect(x = 32.0 * 1, y = 32.0 * 1, w = 32.0, red = 0xff.toByte())
-        drawRect(x = 32.0 * 3, y = 32.0 * 1, w = 32.0, green = 0xff.toByte())
-        drawRect(x = 32.0 * 1, y = 32.0 * 3, w = 32.0, blue = 0xff.toByte())
-        drawRect(x = 32.0 * 3, y = 32.0 * 3, w = 32.0, red = 0xff.toByte(), green = 0xff.toByte())
+        drawRect(x = 32.0 * 1, y = 32.0 * 1, z = 32.0 * 0, w = 32.0, red = 0xff.toByte())
+        drawRect(x = 32.0 * 3, y = 32.0 * 1, z = 32.0 * 1, w = 32.0, green = 0xff.toByte())
+        drawRect(x = 32.0 * 1, y = 32.0 * 3, z = 32.0 * 0, w = 32.0, blue = 0xff.toByte())
+        drawRect(x = 32.0 * 3, y = 32.0 * 3, z = 32.0 * 0, w = 32.0, red = 0xff.toByte(), green = 0xff.toByte())
         drawLine(x2 = 320.0, red = 0xff.toByte())
         drawLine(y2 = 320.0, green = 0xff.toByte())
         drawLine(z2 = 320.0, blue = 0xff.toByte())
-        drawRect(x = camera.dX - 8.0, y = camera.dY - 8.0, w = 16.0, red = 0xff.toByte(), blue = 0xff.toByte())
+        //
+        val hp = camera.dZ * kotlin.math.tan(angle.dX)
+        val dx = -hp * kotlin.math.sin(angle.dZ)
+        val dy =  hp * kotlin.math.cos(angle.dZ)
+        val px = camera.dX + dx
+        val py = camera.dY + dy
+        drawRect(x = px - 8.0, y = py - 8.0, w = 16.0, red = 0xff.toByte(), blue = 0xff.toByte())
         //
         GL11.glDisable(GL11.GL_DEPTH_TEST)
         matrix.identity()
@@ -436,7 +476,13 @@ fun main() {
         matrix.identity()
         view.write(matrix = matrix)
         GL11.glLoadMatrixd(view)
-        draw(atlas = atlas, x = 8.0, y = 8.0, text = String.format("%6.2f", fps))
+        draw(atlas = atlas, text = String.format("%6.2f", fps))
+        draw(atlas = atlas, y = 32.0 * 1, text = String.format("aX:%5.2f", angle.dX))
+        draw(atlas = atlas, y = 32.0 * 2, text = String.format("aY:%5.2f", angle.dY))
+        draw(atlas = atlas, y = 32.0 * 3, text = String.format("aZ:%5.2f", angle.dZ))
+        draw(atlas = atlas, y = 32.0 * 4, text = String.format("x:%5.2f", camera.dX))
+        draw(atlas = atlas, y = 32.0 * 5, text = String.format("y:%5.2f", camera.dY))
+        draw(atlas = atlas, y = 32.0 * 6, text = String.format("z:%5.2f", camera.dZ))
         //
         timeMarkLast = timeMarkNow
         GLFW.glfwSwapBuffers(windowId)
