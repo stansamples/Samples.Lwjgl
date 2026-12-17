@@ -399,7 +399,6 @@ fun main() {
                 val radians = kotlin.math.atan2(x = dX, y = dY)
                 camera.move(magnitude = 64.0, duration = timeDiff, radians = radians + angle.dZ)
             }
-            /*
             if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_LEFT) == GLFW.GLFW_PRESS) {
                 angle.dY += distance(magnitude = 2.0, duration = timeDiff)
                 angle.dY %= (kotlin.math.PI * 2.0)
@@ -407,7 +406,6 @@ fun main() {
                 angle.dY -= distance(magnitude = 2.0, duration = timeDiff)
                 angle.dY %= (kotlin.math.PI * 2.0)
             }
-            */
             if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_UP) == GLFW.GLFW_PRESS) {
                 angle.dX += distance(magnitude = 2.0, duration = timeDiff)
                 angle.dX %= (kotlin.math.PI * 2.0)
@@ -433,12 +431,15 @@ fun main() {
         GL11.glMatrixMode(GL11.GL_MODELVIEW)
         matrix.identity()
 //        matrix.translate(offset = center)
-        rotation.rotationX(radians = -angle.dX)
-        matrix *= rotation
-        rotation.rotationY(radians = -angle.dY)
-        matrix *= rotation
-        rotation.rotationZ(radians = -angle.dZ)
-        matrix *= rotation
+//        rotation.rotationX(radians = -angle.dX)
+//        matrix *= rotation
+//        matrix.rx(radians = -angle.dX)
+//        rotation.rotationY(radians = -angle.dY)
+//        matrix *= rotation
+//        matrix.rxy(aX = -angle.dX, aY = -angle.dY)
+//        rotation.rotationZ(radians = -angle.dZ)
+//        matrix *= rotation
+        matrix.rxyz(aX = -angle.dX, aY = -angle.dY, aZ = -angle.dZ)
         offset.set(that = camera)
         offset *= -1.0
         matrix.translate(offset = offset)
