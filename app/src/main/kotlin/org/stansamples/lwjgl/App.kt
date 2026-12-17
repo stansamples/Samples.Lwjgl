@@ -273,7 +273,7 @@ fun main() {
     val proj = BufferUtils.createDoubleBuffer(16)
     val view = BufferUtils.createDoubleBuffer(16)
     val offset = MutableOffset(dX = 0.0, dY = 0.0, dZ = 0.0)
-    val rotation = MutableMatrix()
+    val gh = MutableVertex(x = 0.0, y = 0.0, z = 0.0)
     //
     center.dX = width / 2.0
     center.dY = height / 2.0
@@ -430,15 +430,6 @@ fun main() {
         //
         GL11.glMatrixMode(GL11.GL_MODELVIEW)
         matrix.identity()
-//        matrix.translate(offset = center)
-//        rotation.rotationX(radians = -angle.dX)
-//        matrix *= rotation
-//        matrix.rx(radians = -angle.dX)
-//        rotation.rotationY(radians = -angle.dY)
-//        matrix *= rotation
-//        matrix.rxy(aX = -angle.dX, aY = -angle.dY)
-//        rotation.rotationZ(radians = -angle.dZ)
-//        matrix *= rotation
         matrix.rxyz(aX = -angle.dX, aY = -angle.dY, aZ = -angle.dZ)
         offset.set(that = camera)
         offset *= -1.0
@@ -454,12 +445,17 @@ fun main() {
         drawLine(y2 = 320.0, green = 0xff.toByte())
         drawLine(z2 = 320.0, blue = 0xff.toByte())
         //
-        val hp = camera.dZ * kotlin.math.tan(angle.dX)
-        val dx = -hp * kotlin.math.sin(angle.dZ)
-        val dy =  hp * kotlin.math.cos(angle.dZ)
-        val px = camera.dX + dx
-        val py = camera.dY + dy
-        drawRect(x = px - 8.0, y = py - 8.0, w = 16.0, red = 0xff.toByte(), blue = 0xff.toByte())
+        val cX = kotlin.math.cos(angle.dX)
+        val cY = kotlin.math.cos(angle.dY)
+        val sX = kotlin.math.sin(angle.dX)
+        val sY = kotlin.math.sin(angle.dY)
+        val cp = camera.dZ / (cX * cY)
+        gh.x = -cp * cX * sY
+        gh.y =  cp * sX
+        gh.rz(angle.dZ)
+        gh.x += camera.dX
+        gh.y += camera.dY
+        drawRect(x = gh.x - 8.0, y = gh.y - 8.0, w = 16.0, red = 0xff.toByte(), blue = 0xff.toByte())
         //
         GL11.glDisable(GL11.GL_DEPTH_TEST)
         matrix.identity()
