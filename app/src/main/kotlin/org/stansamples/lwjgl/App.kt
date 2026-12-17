@@ -232,11 +232,11 @@ fun main() {
     GLFW.glfwDefaultWindowHints()
     GLFW.glfwWindowHint(GLFW.GLFW_VISIBLE, GLFW.GLFW_TRUE)
     GLFW.glfwWindowHint(GLFW.GLFW_RESIZABLE, GLFW.GLFW_TRUE)
-    val width = 640 // todo
-    val height = 480 // todo
+    var windowWidth = 640 // todo
+    var windowHeight = 480 // todo
     val windowId = GLFW.glfwCreateWindow(
-        width,
-        height,
+        windowWidth,
+        windowHeight,
         "Samples.Lwjgl",
         MemoryUtil.NULL,
         MemoryUtil.NULL,
@@ -244,8 +244,8 @@ fun main() {
     val mode = GLFW.glfwGetVideoMode(monitorId) ?: TODO()
     GLFW.glfwSetWindowPos(
         windowId,
-        mode.width().minus(width).div(2),
-        mode.height().minus(height).div(2),
+        mode.width().minus(windowWidth).div(2),
+        mode.height().minus(windowHeight).div(2),
     )
     GLFW.glfwMakeContextCurrent(windowId)
     GL.createCapabilities()
@@ -275,24 +275,9 @@ fun main() {
     val offset = MutableOffset(dX = 0.0, dY = 0.0, dZ = 0.0)
     val gh = MutableVertex(x = 0.0, y = 0.0, z = 0.0)
     //
-    center.dX = width / 2.0
-    center.dY = height / 2.0
-//    yup.ortho(l = 0.0, t = height.toDouble(), r = width.toDouble(), b = 0.0, n = -1024.0, f = 1024.0)
-    yup.ortho(
-        l = -width / 2.0,
-        t = height / 2.0,
-        r = width / 2.0,
-        b = -height / 2.0,
-        n = 1.0,
-        f = 1024.0,
-    )
-    ydown.ortho(l = 0.0, t = 0.0, r = width.toDouble(), b = height.toDouble(), n = -1024.0, f = 1024.0)
-    pers.perspective(
-        fovY = Math.toRadians(60.0),
-        aspect = width.toDouble() / height.toDouble(),
-        n = 1.0,
-        f = 1024.0,
-    )
+    center.dX = windowWidth / 2.0
+    center.dY = windowHeight / 2.0
+    ydown.ortho(l = 0.0, t = 0.0, r = windowWidth.toDouble(), b = windowHeight.toDouble(), n = -1024.0, f = 1024.0)
     //
     val onKeyCallback = object : GLFWKeyCallbackI {
         override fun invoke(window: Long, key: Int, scancode: Int, action: Int, mods: Int) {
@@ -317,24 +302,11 @@ fun main() {
     GLFW.glfwSetKeyCallback(windowId, onKeyCallback)
     val onSizeCallback = object : GLFWWindowSizeCallbackI {
         override fun invoke(window: Long, width: Int, height: Int) {
+            windowWidth = width
+            windowHeight = height
             center.dX = width / 2.0
             center.dY = height / 2.0
-//            yup.ortho(l = 0.0, t = height.toDouble(), r = width.toDouble(), b = 0.0, n = -1024.0, f = 1024.0)
-            yup.ortho(
-                l = -width / 2.0,
-                t = height / 2.0,
-                r = width / 2.0,
-                b = -height / 2.0,
-                n = 1.0,
-                f = 1024.0,
-            )
             ydown.ortho(l = 0.0, t = 0.0, r = width.toDouble(), b = height.toDouble(), n = -1024.0, f = 1024.0)
-            pers.perspective(
-                fovY = Math.toRadians(60.0),
-                aspect = width.toDouble() / height.toDouble(),
-                n = 1.0,
-                f = 1024.0,
-            )
         }
     }
     GLFW.glfwSetWindowSizeCallback(windowId, onSizeCallback)
@@ -409,11 +381,11 @@ fun main() {
             if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_UP) == GLFW.GLFW_PRESS) {
                 angle.dX += distance(magnitude = 2.0, duration = timeDiff)
                 angle.dX %= (kotlin.math.PI * 2.0)
-                angle.dX = kotlin.math.min(angle.dX, kotlin.math.PI / 8 * 3)
+                angle.dX = kotlin.math.min(angle.dX, kotlin.math.PI / 16 * 7)
             } else if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_DOWN) == GLFW.GLFW_PRESS) {
                 angle.dX -= distance(magnitude = 2.0, duration = timeDiff)
                 angle.dX %= (kotlin.math.PI * 2.0)
-                angle.dX = kotlin.math.max(angle.dX, kotlin.math.PI / 8)
+                angle.dX = kotlin.math.max(angle.dX, kotlin.math.PI / 16)
             }
             if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_Q) == GLFW.GLFW_PRESS) {
                 angle.dZ += distance(magnitude = 2.0, duration = timeDiff)
@@ -426,6 +398,24 @@ fun main() {
         //
         GL11.glMatrixMode(GL11.GL_PROJECTION)
         matrix.identity()
+        val depthCos = kotlin.math.cos(angle.dX)
+        val depthOffset = windowHeight / 2.0 * kotlin.math.tan(angle.dX)
+        val maxZ = camera.dZ
+        val minZ = maxZ - 1024.0
+        var n = (camera.dZ - maxZ) / depthCos - depthOffset
+        var f = (camera.dZ - minZ) / depthCos + depthOffset
+        n = kotlin.math.max(n, -2048.0)
+        n = kotlin.math.min(n, 2048.0)
+        f = kotlin.math.max(f, -2048.0)
+        f = kotlin.math.min(f, 2048.0)
+        yup.ortho(
+            l = -windowWidth / 2.0,
+            t = windowHeight / 2.0,
+            r = windowWidth / 2.0,
+            b = -windowHeight / 2.0,
+            n = n,
+            f = f,
+        )
         matrix *= yup
         proj.write(matrix = matrix)
         GL11.glLoadMatrixd(proj)
@@ -482,6 +472,8 @@ fun main() {
         draw(atlas = atlas, y = 32.0 * 4, text = String.format("x:%5.2f", camera.dX))
         draw(atlas = atlas, y = 32.0 * 5, text = String.format("y:%5.2f", camera.dY))
         draw(atlas = atlas, y = 32.0 * 6, text = String.format("z:%5.2f", camera.dZ))
+        draw(atlas = atlas, y = 32.0 * 7, text = String.format("n:%5.2f", n))
+        draw(atlas = atlas, y = 32.0 * 8, text = String.format("f:%5.2f", f))
         //
         timeMarkLast = timeMarkNow
         GLFW.glfwSwapBuffers(windowId)
