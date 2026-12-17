@@ -406,21 +406,31 @@ fun main() {
         //
         GL11.glMatrixMode(GL11.GL_PROJECTION)
         matrix.identity()
-        val depthCos = kotlin.math.cos(angle.dX)
-        val depthOffset = windowHeight / 2.0 * kotlin.math.tan(angle.dX)
         val maxZ = camera.dZ
         val minZ = maxZ - 1024.0
-        var n = (camera.dZ - maxZ) / depthCos - depthOffset
-        var f = (camera.dZ - minZ) / depthCos + depthOffset
-        n = kotlin.math.max(n, -2048.0)
-        n = kotlin.math.min(n, 2048.0)
-        f = kotlin.math.max(f, -2048.0)
-        f = kotlin.math.min(f, 2048.0)
+        val maxNear = 2048.0
+        val maxFar = 2048.0
+        val dc = kotlin.math.cos(angle.dX)
+        var n: Double
+        var f: Double
+        if (isPerspective) {
+            val st = kotlin.math.sin(angle.dX) * kotlin.math.tan(fovY / 2.0)
+            n = (camera.dZ - maxZ) / (dc + st)
+            f = if (dc > st) (camera.dZ - minZ) / (dc - st) else maxFar
+            n = kotlin.math.max(n, 1.0)
+        } else {
+            n = (camera.dZ - maxZ) / dc - windowHeight / 2.0 * kotlin.math.tan(angle.dX)
+            f = (camera.dZ - minZ) / dc + windowHeight / 2.0 * kotlin.math.tan(angle.dX)
+            n = kotlin.math.max(n, -maxNear)
+            f = kotlin.math.max(f, -maxFar)
+        }
+        n = kotlin.math.min(n, maxNear)
+        f = kotlin.math.min(f, maxFar)
         if (isPerspective) {
             matrix.perspective(
                 fovY = fovY,
                 aspect = windowWidth.toDouble() / windowHeight.toDouble(),
-                n = 1.0,
+                n = n,
                 f = f,
             )
         } else {
