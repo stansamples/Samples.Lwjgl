@@ -259,24 +259,21 @@ fun main() {
     GLFW.glfwGetFramebufferSize(windowId, fbWidth, fbHeight)
     GL11.glViewport(0, 0, fbWidth[0], fbHeight[0])
     //
-    val center = MutableOffset(dX = 0.0, dY = 0.0, dZ = 0.0)
     val camera = MutableOffset(dX = 512.0, dY = 512.0, dZ = 512.0)
     val angle = MutableOffset(
         dX = 0.955,
         dY = 0.0,
         dZ = 2.356,
     )
-    val yup = MutableMatrix()
+    var isPerspective = false
+    var fovY = 1.047
     val ydown = MutableMatrix()
-    val pers = MutableMatrix()
     val matrix = MutableMatrix()
     val proj = BufferUtils.createDoubleBuffer(16)
     val view = BufferUtils.createDoubleBuffer(16)
     val offset = MutableOffset(dX = 0.0, dY = 0.0, dZ = 0.0)
     val gh = MutableVertex(x = 0.0, y = 0.0, z = 0.0)
     //
-    center.dX = windowWidth / 2.0
-    center.dY = windowHeight / 2.0
     ydown.ortho(l = 0.0, t = 0.0, r = windowWidth.toDouble(), b = windowHeight.toDouble(), n = -1024.0, f = 1024.0)
     //
     val onKeyCallback = object : GLFWKeyCallbackI {
@@ -294,6 +291,12 @@ fun main() {
                         camera.dX = 512.0
                         camera.dY = 512.0
                         camera.dZ = 512.0
+                        fovY = 1.047
+                    }
+                }
+                GLFW.GLFW_KEY_P -> {
+                    if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_LEFT_SHIFT) == GLFW.GLFW_PRESS) {
+                        isPerspective = !isPerspective
                     }
                 }
             }
@@ -304,8 +307,6 @@ fun main() {
         override fun invoke(window: Long, width: Int, height: Int) {
             windowWidth = width
             windowHeight = height
-            center.dX = width / 2.0
-            center.dY = height / 2.0
             ydown.ortho(l = 0.0, t = 0.0, r = width.toDouble(), b = height.toDouble(), n = -1024.0, f = 1024.0)
         }
     }
@@ -394,6 +395,13 @@ fun main() {
                 angle.dZ -= distance(magnitude = 2.0, duration = timeDiff)
                 angle.dZ %= (kotlin.math.PI * 2.0)
             }
+            if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_X) == GLFW.GLFW_PRESS) {
+                fovY += distance(magnitude = 2.0, duration = timeDiff)
+                fovY = kotlin.math.min(fovY, kotlin.math.PI / 2)
+            } else if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_Z) == GLFW.GLFW_PRESS) {
+                fovY -= distance(magnitude = 2.0, duration = timeDiff)
+                fovY = kotlin.math.max(fovY, kotlin.math.PI / 6)
+            }
         }
         //
         GL11.glMatrixMode(GL11.GL_PROJECTION)
@@ -408,15 +416,23 @@ fun main() {
         n = kotlin.math.min(n, 2048.0)
         f = kotlin.math.max(f, -2048.0)
         f = kotlin.math.min(f, 2048.0)
-        yup.ortho(
-            l = -windowWidth / 2.0,
-            t = windowHeight / 2.0,
-            r = windowWidth / 2.0,
-            b = -windowHeight / 2.0,
-            n = n,
-            f = f,
-        )
-        matrix *= yup
+        if (isPerspective) {
+            matrix.perspective(
+                fovY = fovY,
+                aspect = windowWidth.toDouble() / windowHeight.toDouble(),
+                n = 1.0,
+                f = f,
+            )
+        } else {
+            matrix.ortho(
+                l = -windowWidth / 2.0,
+                t = windowHeight / 2.0,
+                r = windowWidth / 2.0,
+                b = -windowHeight / 2.0,
+                n = n,
+                f = f,
+            )
+        }
         proj.write(matrix = matrix)
         GL11.glLoadMatrixd(proj)
         //
@@ -450,12 +466,6 @@ fun main() {
         drawRect(x = gh.x - 8.0, y = gh.y - 8.0, w = 16.0, red = 0xff.toByte(), blue = 0xff.toByte())
         //
         GL11.glDisable(GL11.GL_DEPTH_TEST)
-        matrix.identity()
-        matrix.translate(offset = center)
-        view.write(matrix = matrix)
-        GL11.glLoadMatrixd(view)
-        drawRect(x = -4.0, y = -4.0, w = 8.0, green = 0xff.toByte())
-        //
         GL11.glMatrixMode(GL11.GL_PROJECTION)
         matrix.identity()
         matrix *= ydown
@@ -465,6 +475,7 @@ fun main() {
         matrix.identity()
         view.write(matrix = matrix)
         GL11.glLoadMatrixd(view)
+        drawRect(x = windowWidth / 2.0 - 2.0, y = windowHeight / 2.0 - 2.0, w = 4.0, green = 0xff.toByte())
         draw(atlas = atlas, text = String.format("%6.2f", fps))
         draw(atlas = atlas, y = 32.0 * 1, text = String.format("aX:%5.2f", angle.dX))
         draw(atlas = atlas, y = 32.0 * 2, text = String.format("aY:%5.2f", angle.dY))
@@ -474,6 +485,7 @@ fun main() {
         draw(atlas = atlas, y = 32.0 * 6, text = String.format("z:%5.2f", camera.dZ))
         draw(atlas = atlas, y = 32.0 * 7, text = String.format("n:%5.2f", n))
         draw(atlas = atlas, y = 32.0 * 8, text = String.format("f:%5.2f", f))
+        draw(atlas = atlas, y = 32.0 * 9, text = String.format("fov:%5.2f", fovY))
         //
         timeMarkLast = timeMarkNow
         GLFW.glfwSwapBuffers(windowId)
