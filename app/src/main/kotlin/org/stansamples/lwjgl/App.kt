@@ -375,7 +375,7 @@ fun main() {
             if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_Q) == GLFW.GLFW_PRESS) {
                 dZ -= 1.0
             }
-            camera.move(magnitude = 64.0, duration = timeDiff, dX = dX, dY = dY, dZ = dZ, radians = angle.dZ)
+            camera.move(magnitude = 64.0, duration = timeDiff, dX = dX, dY = dY, dZ = dZ, aX = angle.dX, aY = angle.dY, aZ = angle.dZ)
             if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_LEFT) == GLFW.GLFW_PRESS) {
                 angle.dZ += distance(magnitude = 2.0, duration = timeDiff)
                 angle.dZ %= (kotlin.math.PI * 2.0)

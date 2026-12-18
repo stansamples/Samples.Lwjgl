@@ -52,3 +52,15 @@ internal fun MutableVertex.move(magnitude: Double, duration: Duration, dX: Doubl
     y += rY * distance
     z += rZ * distance
 }
+
+internal fun MutableVertex.move(magnitude: Double, duration: Duration, dX: Double, dY: Double, dZ: Double, aX: Double, aY: Double, aZ: Double) {
+    val offset = MutableOffset(dX = dX, dY = dY, dZ = dZ)
+    if (offset.isEmpty()) return
+    offset.normalize()
+    offset.set(dX = offset.dX, dY = offset.dZ, dZ = -offset.dY) // todo
+    offset.rxyz(aX = aX, aY = aY, aZ = aZ)
+    val distance = magnitude * duration.inWholeNanoseconds / 1_000_000_000.0
+    x += offset.dX * distance
+    y += offset.dY * distance
+    z += offset.dZ * distance
+}
