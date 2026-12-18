@@ -259,7 +259,7 @@ fun main() {
     GLFW.glfwGetFramebufferSize(windowId, fbWidth, fbHeight)
     GL11.glViewport(0, 0, fbWidth[0], fbHeight[0])
     //
-    val camera = MutableOffset(dX = 512.0, dY = 512.0, dZ = 512.0)
+    val camera = MutableVertex(x = 512.0, y = 512.0, z = 512.0)
     val angle = MutableOffset(
         dX = 0.955,
         dY = 0.0,
@@ -288,9 +288,9 @@ fun main() {
                         angle.dX = 0.955
                         angle.dY = 0.0
                         angle.dZ = 2.356
-                        camera.dX = 512.0
-                        camera.dY = 512.0
-                        camera.dZ = 512.0
+                        camera.x = 512.0
+                        camera.y = 512.0
+                        camera.z = 512.0
                         fovY = 1.047
                     }
                 }
@@ -356,6 +356,7 @@ fun main() {
         if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_LEFT_SHIFT) == GLFW.GLFW_PRESS) {
             var dX = 0.0
             var dY = 0.0
+            var dZ = 0.0
             if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_D) == GLFW.GLFW_PRESS) {
                 dX += 1.0
             }
@@ -368,32 +369,26 @@ fun main() {
             if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_S) == GLFW.GLFW_PRESS) {
                 dY -= 1.0
             }
-            if (dX != 0.0 || dY != 0.0) {
-                val radians = kotlin.math.atan2(x = dX, y = dY)
-                camera.move(magnitude = 64.0, duration = timeDiff, radians = radians + angle.dZ)
+            if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_E) == GLFW.GLFW_PRESS) {
+                dZ += 1.0
             }
-//            if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_LEFT) == GLFW.GLFW_PRESS) {
-//                angle.dY += distance(magnitude = 2.0, duration = timeDiff)
-//                angle.dY %= (kotlin.math.PI * 2.0)
-//            } else if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_RIGHT) == GLFW.GLFW_PRESS) {
-//                angle.dY -= distance(magnitude = 2.0, duration = timeDiff)
-//                angle.dY %= (kotlin.math.PI * 2.0)
-//            }
+            if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_Q) == GLFW.GLFW_PRESS) {
+                dZ -= 1.0
+            }
+            camera.move(magnitude = 64.0, duration = timeDiff, dX = dX, dY = dY, dZ = dZ, radians = angle.dZ)
+            if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_LEFT) == GLFW.GLFW_PRESS) {
+                angle.dZ += distance(magnitude = 2.0, duration = timeDiff)
+                angle.dZ %= (kotlin.math.PI * 2.0)
+            } else if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_RIGHT) == GLFW.GLFW_PRESS) {
+                angle.dZ -= distance(magnitude = 2.0, duration = timeDiff)
+                angle.dZ %= (kotlin.math.PI * 2.0)
+            }
             if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_UP) == GLFW.GLFW_PRESS) {
                 angle.dX += distance(magnitude = 2.0, duration = timeDiff)
                 angle.dX %= (kotlin.math.PI * 2.0)
-                angle.dX = kotlin.math.min(angle.dX, kotlin.math.PI / 16 * 7)
             } else if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_DOWN) == GLFW.GLFW_PRESS) {
                 angle.dX -= distance(magnitude = 2.0, duration = timeDiff)
                 angle.dX %= (kotlin.math.PI * 2.0)
-                angle.dX = kotlin.math.max(angle.dX, kotlin.math.PI / 16)
-            }
-            if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_Q) == GLFW.GLFW_PRESS) {
-                angle.dZ += distance(magnitude = 2.0, duration = timeDiff)
-                angle.dZ %= (kotlin.math.PI * 2.0)
-            } else if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_E) == GLFW.GLFW_PRESS) {
-                angle.dZ -= distance(magnitude = 2.0, duration = timeDiff)
-                angle.dZ %= (kotlin.math.PI * 2.0)
             }
             if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_X) == GLFW.GLFW_PRESS) {
                 fovY += distance(magnitude = 2.0, duration = timeDiff)
@@ -406,7 +401,7 @@ fun main() {
         //
         GL11.glMatrixMode(GL11.GL_PROJECTION)
         matrix.identity()
-        val maxZ = camera.dZ
+        val maxZ = camera.z
         val minZ = maxZ - 1024.0
         val maxNear = 2048.0
         val maxFar = 2048.0
@@ -415,12 +410,12 @@ fun main() {
         var f: Double
         if (isPerspective) {
             val st = kotlin.math.sin(angle.dX) * kotlin.math.tan(fovY / 2.0)
-            n = (camera.dZ - maxZ) / (dc + st)
-            f = if (dc > st) (camera.dZ - minZ) / (dc - st) else maxFar
+            n = (camera.z - maxZ) / (dc + st)
+            f = if (dc > st) (camera.z - minZ) / (dc - st) else maxFar
             n = kotlin.math.max(n, 1.0)
         } else {
-            n = (camera.dZ - maxZ) / dc - windowHeight / 2.0 * kotlin.math.tan(angle.dX)
-            f = (camera.dZ - minZ) / dc + windowHeight / 2.0 * kotlin.math.tan(angle.dX)
+            n = (camera.z - maxZ) / dc - windowHeight / 2.0 * kotlin.math.tan(angle.dX)
+            f = (camera.z - minZ) / dc + windowHeight / 2.0 * kotlin.math.tan(angle.dX)
             n = kotlin.math.max(n, -maxNear)
             f = kotlin.math.max(f, -maxFar)
         }
@@ -449,8 +444,7 @@ fun main() {
         GL11.glMatrixMode(GL11.GL_MODELVIEW)
         matrix.identity()
         matrix.rxyz(aX = -angle.dX, aY = -angle.dY, aZ = -angle.dZ)
-        offset.set(that = camera)
-        offset *= -1.0
+        offset.set(dX = -camera.x, dY = -camera.y, dZ = -camera.z)
         matrix.translate(offset = offset)
         view.write(matrix = matrix)
         GL11.glLoadMatrixd(view)
@@ -467,12 +461,12 @@ fun main() {
         val cY = kotlin.math.cos(angle.dY)
         val sX = kotlin.math.sin(angle.dX)
         val sY = kotlin.math.sin(angle.dY)
-        val cp = camera.dZ / (cX * cY)
+        val cp = camera.z / (cX * cY)
         gh.x = -cp * cX * sY
         gh.y =  cp * sX
         gh.rz(angle.dZ)
-        gh.x += camera.dX
-        gh.y += camera.dY
+        gh.x += camera.x
+        gh.y += camera.y
         drawRect(x = gh.x - 8.0, y = gh.y - 8.0, w = 16.0, red = 0xff.toByte(), blue = 0xff.toByte())
         //
         GL11.glDisable(GL11.GL_DEPTH_TEST)
@@ -490,9 +484,9 @@ fun main() {
         draw(atlas = atlas, y = 32.0 * 1, text = String.format("aX:%5.2f", angle.dX))
         draw(atlas = atlas, y = 32.0 * 2, text = String.format("aY:%5.2f", angle.dY))
         draw(atlas = atlas, y = 32.0 * 3, text = String.format("aZ:%5.2f", angle.dZ))
-        draw(atlas = atlas, y = 32.0 * 4, text = String.format("x:%5.2f", camera.dX))
-        draw(atlas = atlas, y = 32.0 * 5, text = String.format("y:%5.2f", camera.dY))
-        draw(atlas = atlas, y = 32.0 * 6, text = String.format("z:%5.2f", camera.dZ))
+        draw(atlas = atlas, y = 32.0 * 4, text = String.format("x:%5.2f", camera.x))
+        draw(atlas = atlas, y = 32.0 * 5, text = String.format("y:%5.2f", camera.y))
+        draw(atlas = atlas, y = 32.0 * 6, text = String.format("z:%5.2f", camera.z))
         draw(atlas = atlas, y = 32.0 * 7, text = String.format("n:%5.2f", n))
         draw(atlas = atlas, y = 32.0 * 8, text = String.format("f:%5.2f", f))
         draw(atlas = atlas, y = 32.0 * 9, text = String.format("fov:%5.2f", fovY))

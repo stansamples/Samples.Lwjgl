@@ -26,6 +26,16 @@ internal fun MutableOffset.set(that: Offset) {
     this.dZ = that.dZ
 }
 
+internal fun MutableOffset.set(
+    dX: Double = this.dX,
+    dY: Double = this.dY,
+    dZ: Double = this.dZ,
+) {
+    this.dX = dX
+    this.dY = dY
+    this.dZ = dZ
+}
+
 internal operator fun MutableOffset.timesAssign(value: Double) {
     this.dX *= value
     this.dY *= value
