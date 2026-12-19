@@ -1,5 +1,6 @@
 package org.stansamples.lwjgl
 
+import org.lwjgl.BufferUtils
 import org.lwjgl.glfw.Callbacks.glfwFreeCallbacks
 import org.lwjgl.glfw.GLFW
 import org.lwjgl.glfw.GLFWErrorCallback
@@ -61,7 +62,7 @@ fun main() {
     val monitorId = GLFW.glfwGetPrimaryMonitor()
     GLFW.glfwDefaultWindowHints()
     GLFW.glfwWindowHint(GLFW.GLFW_VISIBLE, GLFW.GLFW_TRUE)
-    GLFW.glfwWindowHint(GLFW.GLFW_RESIZABLE, GLFW.GLFW_TRUE)
+    GLFW.glfwWindowHint(GLFW.GLFW_RESIZABLE, GLFW.GLFW_FALSE)
     var windowWidth = 640 // todo
     var windowHeight = 480 // todo
     val windowId = GLFW.glfwCreateWindow(
@@ -86,9 +87,19 @@ fun main() {
     GLFW.glfwGetFramebufferSize(windowId, fbWidth, fbHeight)
     GL11.glViewport(0, 0, fbWidth[0], fbHeight[0])
     //
+    val matrix = MutableMatrix()
+    val ydown = MutableMatrix()
+    val buffer = BufferUtils.createDoubleBuffer(16)
+    ydown.ortho(l = 0.0, t = 0.0, r = windowWidth.toDouble(), b = windowHeight.toDouble(), n = -1024.0, f = 1024.0)
+    //
     val onKeyCallback = object : GLFWKeyCallbackI {
         override fun invoke(window: Long, key: Int, scancode: Int, action: Int, mods: Int) {
-            // todo
+            if (action != GLFW.GLFW_RELEASE) return
+            when (key) {
+                GLFW.GLFW_KEY_ESCAPE -> {
+                    GLFW.glfwSetWindowShouldClose(windowId, true)
+                }
+            }
         }
     }
     GLFW.glfwSetKeyCallback(windowId, onKeyCallback)
@@ -128,7 +139,16 @@ fun main() {
         var timeDiff = timeMarkNow - timeMarkLast
         if (timeDiff > timeMax) timeDiff = timeMax
         //
-        // todo
+        GL11.glMatrixMode(GL11.GL_PROJECTION)
+        matrix.identity()
+        matrix *= ydown
+        buffer.write(matrix = matrix)
+        GL11.glLoadMatrixd(buffer)
+        GL11.glMatrixMode(GL11.GL_MODELVIEW)
+        matrix.identity()
+        buffer.write(matrix = matrix)
+        GL11.glLoadMatrixd(buffer)
+        drawRect(x = 32.0 * 1, y = 32.0 * 1, z = 32.0 * 0, w = 32.0, red = 0xff.toByte())
         //
         timeMarkLast = timeMarkNow
         GLFW.glfwSwapBuffers(windowId)

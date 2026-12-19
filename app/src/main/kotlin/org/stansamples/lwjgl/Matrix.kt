@@ -115,7 +115,7 @@ internal fun MutableMatrix.transpose() {
 internal fun MutableMatrix.ortho(l: Double, t: Double, r: Double, b: Double, n: Double, f: Double) {
     this.m00 = 2.0 / (r - l); this.m01 = 0.0;           this.m02 = 0.0;           this.m03 = (l + r) / (l - r)
     this.m10 = 0.0;           this.m11 = 2.0 / (t - b); this.m12 = 0.0;           this.m13 = (b + t) / (b - t)
-    this.m20 = 0.0;           this.m21 = 0.0;           this.m22 = 2.0 / (n - f); this.m23 = (n + f) / (n - f)
+    this.m20 = 0.0;           this.m21 = 0.0;           this.m22 = 2.0 / (f - n); this.m23 = (n + f) / (n - f)
     this.m30 = 0.0;           this.m31 = 0.0;           this.m32 = 0.0;           this.m33 = 1.0
 }
 
