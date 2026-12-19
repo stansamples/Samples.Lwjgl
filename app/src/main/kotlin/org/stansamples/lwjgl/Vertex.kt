@@ -14,53 +14,61 @@ internal class MutableVertex(
     override var z: Double,
 ) : Vertex
 
-internal fun MutableVertex.rz(radians: Double) {
-    val c = kotlin.math.cos(radians)
-    val s = kotlin.math.sin(radians)
-    val x = x * c - y * s
-    y = this.x * s + y * c
-    this.x = x
+internal fun Vertex.isCenter(): Boolean {
+    return x == 0.0 && y == 0.0 && z == 0.0
 }
 
-internal operator fun MutableVertex.plusAssign(offset: Offset) {
-    x += offset.dX
-    y += offset.dY
-    z += offset.dZ
+internal fun MutableVertex.normalize() {
+    val length = kotlin.math.sqrt(x * x + y * y + z * z)
+    x /= length
+    y /= length
+    z /= length
 }
 
-internal fun MutableVertex.move(magnitude: Double, duration: Duration, radians: Double) {
-    val distance = magnitude * duration.inWholeNanoseconds / 1_000_000_000.0
-    x += distance * kotlin.math.cos(radians)
-    y += distance * kotlin.math.sin(radians)
-}
-
-internal fun MutableVertex.move(magnitude: Double, duration: Duration, dX: Double, dY: Double, dZ: Double, radians: Double) {
-    val length = kotlin.math.sqrt(dX * dX + dY * dY + dZ * dZ)
-    if (length == 0.0) return
-    val uX = dX / length
-    val uY = dY / length
-    val uZ = dZ / length
+internal fun MutableVertex.rxyz(aX: Double, aY: Double, aZ: Double) {
     //
-    val c = kotlin.math.cos(radians)
-    val s = kotlin.math.sin(radians)
-    val rX = uX * c - uY * s
-    val rY = uX * s + uY * c
-    val rZ = uZ
+    var c = kotlin.math.cos(aX)
+    var s = kotlin.math.sin(aX)
+    var m00 = 1.0; var m01 = 0.0; var m02 = 0.0; var m03 = 0.0
+    var m10 = 0.0; var m11 = c;   var m12 = -s;  var m13 = 0.0
+    var m20 = 0.0; var m21 = s;   var m22 = c;   var m23 = 0.0
+    var m30 = 0.0; var m31 = 0.0; var m32 = 0.0; var m33 = 1.0
+    val xX = m00 * x + m01 * y + m02 * z + m03
+    val xY = m10 * x + m11 * y + m12 * z + m13
+    val xZ = m20 * x + m21 * y + m22 * z + m23
     //
-    val distance = magnitude * duration.inWholeNanoseconds / 1_000_000_000.0
-    x += rX * distance
-    y += rY * distance
-    z += rZ * distance
+    c = kotlin.math.cos(aY)
+    s = kotlin.math.sin(aY)
+    m00 = c;   m01 = 0.0; m02 = s;   m03 = 0.0
+    m10 = 0.0; m11 = 1.0; m12 = 0.0; m13 = 0.0
+    m20 = -s;  m21 = 0.0; m22 = c;   m23 = 0.0
+    m30 = 0.0; m31 = 0.0; m32 = 0.0; m33 = 1.0
+    val yX = m00 * xX + m01 * xY + m02 * xZ + m03
+    val yY = m10 * xX + m11 * xY + m12 * xZ + m13
+    val yZ = m20 * xX + m21 * xY + m22 * xZ + m23
+    //
+    c = kotlin.math.cos(aZ)
+    s = kotlin.math.sin(aZ)
+    m00 = c;   m01 = -s;  m02 = 0.0; m03 = 0.0
+    m10 = s;   m11 = c;   m12 = 0.0; m13 = 0.0
+    m20 = 0.0; m21 = 0.0; m22 = 1.0; m23 = 0.0
+    m30 = 0.0; m31 = 0.0; m32 = 0.0; m33 = 1.0
+    val zX = m00 * yX + m01 * yY + m02 * yZ + m03
+    val zY = m10 * yX + m11 * yY + m12 * yZ + m13
+    val zZ = m20 * yX + m21 * yY + m22 * yZ + m23
+    //
+    x = zX
+    y = zY
+    z = zZ
 }
 
 internal fun MutableVertex.move(magnitude: Double, duration: Duration, dX: Double, dY: Double, dZ: Double, aX: Double, aY: Double, aZ: Double) {
-    val offset = MutableOffset(dX = dX, dY = dY, dZ = dZ)
-    if (offset.isEmpty()) return
+    val offset = MutableVertex(x = dX, y = dY, z = dZ)
+    if (offset.isCenter()) return
     offset.normalize()
-    offset.set(dX = offset.dX, dY = offset.dZ, dZ = -offset.dY) // todo
     offset.rxyz(aX = aX, aY = aY, aZ = aZ)
     val distance = magnitude * duration.inWholeNanoseconds / 1_000_000_000.0
-    x += offset.dX * distance
-    y += offset.dY * distance
-    z += offset.dZ * distance
+    x += offset.x * distance
+    y += offset.y * distance
+    z += offset.z * distance
 }

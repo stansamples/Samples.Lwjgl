@@ -55,83 +55,6 @@ internal fun MutableMatrix.identity() {
     m30 = 0.0; m31 = 0.0; m32 = 0.0; m33 = 1.0
 }
 
-internal fun MutableMatrix.rotationX(radians: Double) {
-    val c = kotlin.math.cos(radians)
-    val s = kotlin.math.sin(radians)
-    m00 = 1.0; m01 = 0.0; m02 = 0.0; m03 = 0.0
-    m10 = 0.0; m11 = c;   m12 = -s;  m13 = 0.0
-    m20 = 0.0; m21 = s;   m22 = c;   m23 = 0.0
-    m30 = 0.0; m31 = 0.0; m32 = 0.0; m33 = 1.0
-}
-
-internal fun MutableMatrix.rotationY(radians: Double) {
-    val c = kotlin.math.cos(radians)
-    val s = kotlin.math.sin(radians)
-    m00 = c;   m01 = 0.0; m02 = s;   m03 = 0.0
-    m10 = 0.0; m11 = 1.0; m12 = 0.0; m13 = 0.0
-    m20 = -s;  m21 = 0.0; m22 = c;   m23 = 0.0
-    m30 = 0.0; m31 = 0.0; m32 = 0.0; m33 = 1.0
-}
-
-internal fun MutableMatrix.rotationZ(radians: Double) {
-    val c = kotlin.math.cos(radians)
-    val s = kotlin.math.sin(radians)
-    m00 = c;   m01 = -s;  m02 = 0.0; m03 = 0.0
-    m10 = s;   m11 = c;   m12 = 0.0; m13 = 0.0
-    m20 = 0.0; m21 = 0.0; m22 = 1.0; m23 = 0.0
-    m30 = 0.0; m31 = 0.0; m32 = 0.0; m33 = 1.0
-}
-
-internal fun MutableMatrix.rx(radians: Double) {
-    val c = kotlin.math.cos(radians)
-    val s = kotlin.math.sin(radians)
-    val x01 = this.m01 * c + this.m02 * s
-    val x02 = this.m02 * c - this.m01 * s
-    val x11 = this.m11 * c + this.m12 * s
-    val x12 = this.m12 * c - this.m11 * s
-    val x21 = this.m21 * c + this.m22 * s
-    val x22 = this.m22 * c - this.m21 * s
-    val x31 = this.m31 * c + this.m32 * s
-    val x32 = this.m32 * c - this.m31 * s
-    this.m01 = x01; this.m02 = x02
-    this.m11 = x11; this.m12 = x12
-    this.m21 = x21; this.m22 = x22
-    this.m31 = x31; this.m32 = x32
-}
-
-internal fun MutableMatrix.rxy(
-    aX: Double,
-    aY: Double,
-) {
-    val cX = kotlin.math.cos(aX)
-    val cY = kotlin.math.cos(aY)
-    val sX = kotlin.math.sin(aX)
-    val sY = kotlin.math.sin(aY)
-    //
-    val x02 = this.m02 * cX - this.m01 * sX
-    val x12 = this.m12 * cX - this.m11 * sX
-    val x22 = this.m22 * cX - this.m21 * sX
-    val x32 = this.m32 * cX - this.m31 * sX
-    //
-    val y00 = this.m00 * cY - x02 * sY
-    val y01 = this.m01 * cX + this.m02 * sX
-    val y02 = this.m00 * sY + x02 * cY
-    val y10 = this.m10 * cY - x12 * sY
-    val y11 = this.m11 * cX + this.m12 * sX
-    val y12 = this.m10 * sY + x12 * cY
-    val y20 = this.m20 * cY - x22 * sY
-    val y21 = this.m21 * cX + this.m22 * sX
-    val y22 = this.m20 * sY + x22 * cY
-    val y30 = this.m30 * cY - x32 * sY
-    val y31 = this.m31 * cX + this.m32 * sX
-    val y32 = this.m30 * sY + x32 * cY
-    //
-    this.m00 = y00; this.m01 = y01; this.m02 = y02
-    this.m10 = y10; this.m11 = y11; this.m12 = y12
-    this.m20 = y20; this.m21 = y21; this.m22 = y22
-    this.m30 = y30; this.m31 = y31; this.m32 = y32
-}
-
 internal fun MutableMatrix.rxyz(
     aX: Double,
     aY: Double,
@@ -196,12 +119,13 @@ internal fun MutableMatrix.ortho(l: Double, t: Double, r: Double, b: Double, n: 
     this.m30 = 0.0;           this.m31 = 0.0;           this.m32 = 0.0;           this.m33 = 1.0
 }
 
-internal fun MutableMatrix.translate(offset: Offset) {
-    m03 += m00 * offset.dX + m01 * offset.dY + m02 * offset.dZ
-    m13 += m10 * offset.dX + m11 * offset.dY + m12 * offset.dZ
-    m23 += m20 * offset.dX + m21 * offset.dY + m22 * offset.dZ
-    m33 += m30 * offset.dX + m31 * offset.dY + m32 * offset.dZ
+internal fun MutableMatrix.translate(dX: Double, dY: Double, dZ: Double) {
+    m03 += m00 * dX + m01 * dY + m02 * dZ
+    m13 += m10 * dX + m11 * dY + m12 * dZ
+    m23 += m20 * dX + m21 * dY + m22 * dZ
+    m33 += m30 * dX + m31 * dY + m32 * dZ
 }
+
 internal fun MutableMatrix.frustum(
     l: Double,
     t: Double,
