@@ -105,9 +105,9 @@ fun main() {
     val matrix = MutableMatrix()
     val ydown = MutableMatrix()
     val buffer = BufferUtils.createDoubleBuffer(16)
-//    val angles = MutableVertex(x = -0.955, y = 0.0, z = 2.356)
     val angles = MutableVertex(x = -0.7, y = 0.0, z = 2.356)
     val camera = MutableVertex(x = 512.0, y = 512.0, z = 512.0)
+    var fov = 1.047
     //
     ydown.ortho(l = 0.0, t = 0.0, r = windowWidth.toDouble(), b = windowHeight.toDouble(), n = -1.0, f = 1024.0)
     //
@@ -117,6 +117,17 @@ fun main() {
             when (key) {
                 GLFW.GLFW_KEY_ESCAPE -> {
                     GLFW.glfwSetWindowShouldClose(windowId, true)
+                }
+                GLFW.GLFW_KEY_R -> {
+                    if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_LEFT_SHIFT) == GLFW.GLFW_PRESS) {
+                        angles.x = -0.7
+                        angles.y = 0.0
+                        angles.z = 2.356
+                        camera.x = 512.0
+                        camera.y = 512.0
+                        camera.z = 512.0
+                        fov = 1.047
+                    }
                 }
             }
         }
@@ -174,13 +185,7 @@ fun main() {
             if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_S) == GLFW.GLFW_PRESS) {
                 dY -= 1.0
             }
-            if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_E) == GLFW.GLFW_PRESS) {
-                dZ += 1.0
-            }
-            if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_Q) == GLFW.GLFW_PRESS) {
-                dZ -= 1.0
-            }
-            camera.move(magnitude = 64.0, duration = timeDiff, dX = dX, dY = dY, dZ = dZ, aX = angles.x, aY = angles.y, aZ = angles.z)
+            camera.move(magnitude = 128.0, duration = timeDiff, dX = dX, dY = dY, dZ = dZ, aX = angles.x, aY = angles.y, aZ = angles.z)
             if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_UP) == GLFW.GLFW_PRESS) {
                 angles.x += distance(magnitude = 2.0, duration = timeDiff)
                 angles.x %= (kotlin.math.PI * 2.0)
@@ -200,8 +205,12 @@ fun main() {
         GL11.glEnable(GL11.GL_DEPTH_TEST)
         GL11.glMatrixMode(GL11.GL_PROJECTION)
         matrix.identity()
-        matrix *= ydown
-        matrix.translate(dX = windowWidth / 2.0, dY = windowHeight / 2.0, dZ = 0.0)
+        matrix.perspective(
+            fovY = fov,
+            aspect = windowWidth.toDouble() / windowHeight.toDouble(),
+            n = 1.0,
+            f = 2048.0,
+        )
         matrix.rxyz(aX = kotlin.math.PI / 2.0, aY = 0.0, aZ = 0.0)
         buffer.write(matrix = matrix)
         GL11.glLoadMatrixd(buffer)

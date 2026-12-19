@@ -126,35 +126,6 @@ internal fun MutableMatrix.translate(dX: Double, dY: Double, dZ: Double) {
     m33 += m30 * dX + m31 * dY + m32 * dZ
 }
 
-internal fun MutableMatrix.frustum(
-    l: Double,
-    t: Double,
-    r: Double,
-    b: Double,
-    n: Double,
-    f: Double,
-) {
-    m00 = 2.0 * n / (r - l)
-    m01 = 0.0
-    m02 = (r + l) / (r - l)
-    m03 = 0.0
-
-    m10 = 0.0
-    m11 = 2.0 * n / (t - b)
-    m12 = (t + b) / (t - b)
-    m13 = 0.0
-
-    m20 = 0.0
-    m21 = 0.0
-    m22 = (f + n) / (n - f)
-    m23 = 2.0 * f * n / (n - f)
-
-    m30 = 0.0
-    m31 = 0.0
-    m32 = -1.0
-    m33 = 0.0
-}
-
 internal fun MutableMatrix.perspective(
     fovY: Double,
     aspect: Double,
@@ -169,17 +140,17 @@ internal fun MutableMatrix.perspective(
     m03 = 0.0
 
     m10 = 0.0
-    m11 = s
+    m11 = -s
     m12 = 0.0
     m13 = 0.0
 
     m20 = 0.0
     m21 = 0.0
-    m22 = (f + n) / (n - f)
+    m22 = (f + n) / (f - n)
     m23 = 2.0 * f * n / (n - f)
 
     m30 = 0.0
     m31 = 0.0
-    m32 = -1.0
+    m32 = 1.0
     m33 = 0.0
 }
