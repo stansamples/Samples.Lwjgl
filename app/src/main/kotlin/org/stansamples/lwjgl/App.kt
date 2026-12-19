@@ -87,9 +87,12 @@ fun main() {
     GLFW.glfwGetFramebufferSize(windowId, fbWidth, fbHeight)
     GL11.glViewport(0, 0, fbWidth[0], fbHeight[0])
     //
+    val atlas = font(name = "jb.ttf", fontHeight = 24)
     val matrix = MutableMatrix()
     val ydown = MutableMatrix()
     val buffer = BufferUtils.createDoubleBuffer(16)
+    val angles = MutableVertex(x = 0.0, y = 0.0, z = 0.0)
+    //
     ydown.ortho(l = 0.0, t = 0.0, r = windowWidth.toDouble(), b = windowHeight.toDouble(), n = -1024.0, f = 1024.0)
     //
     val onKeyCallback = object : GLFWKeyCallbackI {
@@ -139,6 +142,31 @@ fun main() {
         var timeDiff = timeMarkNow - timeMarkLast
         if (timeDiff > timeMax) timeDiff = timeMax
         //
+        if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_LEFT_SHIFT) == GLFW.GLFW_PRESS) {
+            if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_UP) == GLFW.GLFW_PRESS) {
+                angles.x += distance(magnitude = 2.0, duration = timeDiff)
+                angles.x %= (kotlin.math.PI * 2.0)
+            } else if (GLFW.glfwGetKey(windowId, GLFW.GLFW_KEY_DOWN) == GLFW.GLFW_PRESS) {
+                angles.x -= distance(magnitude = 2.0, duration = timeDiff)
+                angles.x %= (kotlin.math.PI * 2.0)
+            }
+        }
+        //
+        GL11.glEnable(GL11.GL_DEPTH_TEST)
+        GL11.glMatrixMode(GL11.GL_PROJECTION)
+        matrix.identity()
+        matrix *= ydown
+        matrix.translate(dX = windowWidth / 2.0, dY = windowHeight / 2.0, dZ = 0.0)
+        matrix.rxyz(aX = angles.x, aY = angles.y, aZ = angles.z)
+        buffer.write(matrix = matrix)
+        GL11.glLoadMatrixd(buffer)
+        GL11.glMatrixMode(GL11.GL_MODELVIEW)
+        matrix.identity()
+        buffer.write(matrix = matrix)
+        GL11.glLoadMatrixd(buffer)
+        drawRect(x = 32.0 * 1, y = 32.0 * 1, z = 32.0 * 0, w = 32.0, green = 0xff.toByte())
+        //
+        GL11.glDisable(GL11.GL_DEPTH_TEST)
         GL11.glMatrixMode(GL11.GL_PROJECTION)
         matrix.identity()
         matrix *= ydown
@@ -148,7 +176,8 @@ fun main() {
         matrix.identity()
         buffer.write(matrix = matrix)
         GL11.glLoadMatrixd(buffer)
-        drawRect(x = 32.0 * 1, y = 32.0 * 1, z = 32.0 * 0, w = 32.0, red = 0xff.toByte())
+        drawRect(x = windowWidth / 2.0 - 4.0, y = windowHeight / 2.0 - 4.0, w = 8.0, red = 0xff.toByte(), green = 0xff.toByte(), blue = 0xff.toByte())
+        draw(atlas = atlas, text = String.format("aX:%5.2f", angles.x))
         //
         timeMarkLast = timeMarkNow
         GLFW.glfwSwapBuffers(windowId)

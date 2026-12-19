@@ -33,7 +33,7 @@ private fun getTexture(width: Int, height: Int): Int {
     return id
 }
 
-private fun font(name: String, fontHeight: Int): FTAtlas {
+internal fun font(name: String, fontHeight: Int): FTAtlas {
     val fontBytes = Thread.currentThread()
         .contextClassLoader
         .getResourceAsStream(name)!!.use { it.readBytes() }
