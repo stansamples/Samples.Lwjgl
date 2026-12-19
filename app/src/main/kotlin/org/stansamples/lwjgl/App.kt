@@ -58,7 +58,11 @@ private fun drawTriangle(
     GL11.glEnd()
 }
 
-private fun drawLine(x1: Double = 0.0, y1: Double = 0.0, z1: Double = 0.0, x2: Double = 0.0, y2: Double = 0.0, z2: Double = 0.0, red: Byte = 0x00, green: Byte = 0x00, blue: Byte = 0x00) {
+private fun drawLine(
+    x1: Double = 0.0, y1: Double = 0.0, z1: Double = 0.0,
+    x2: Double = 0.0, y2: Double = 0.0, z2: Double = 0.0,
+    red: Byte = 0x00, green: Byte = 0x00, blue: Byte = 0x00,
+) {
     GL11.glColor4ub(red, green, blue, 0xff.toByte())
     GL11.glBegin(GL11.GL_LINES)
     GL11.glVertex3d(x1, y1, z1)
@@ -104,6 +108,7 @@ fun main() {
     val atlas = font(name = "jb.ttf", fontHeight = 24)
     val matrix = MutableMatrix()
     val ydown = MutableMatrix()
+    val w2n = MutableMatrix()
     val buffer = BufferUtils.createDoubleBuffer(16)
     val angles = MutableVertex(x = -0.7, y = 0.0, z = 2.356)
     val camera = MutableVertex(x = 512.0, y = 512.0, z = 512.0)
@@ -213,12 +218,15 @@ fun main() {
         )
         matrix.rxyz(aX = kotlin.math.PI / 2.0, aY = 0.0, aZ = 0.0)
         buffer.write(matrix = matrix)
+        w2n.identity()
+        w2n *= matrix
         GL11.glLoadMatrixd(buffer)
         GL11.glMatrixMode(GL11.GL_MODELVIEW)
         matrix.identity()
         matrix.rxyz(aX = -angles.x, aY = -angles.y, aZ = -angles.z)
         matrix.translate(dX = -camera.x, dY = -camera.y, dZ = -camera.z)
         buffer.write(matrix = matrix)
+        w2n *= matrix
         GL11.glLoadMatrixd(buffer)
         drawLine(x2 = 320.0, red = 0xff.toByte())
         drawLine(y2 = 320.0, green = 0xff.toByte())
@@ -243,6 +251,18 @@ fun main() {
         draw(atlas = atlas, y = 32.0 * 2, text = String.format("x:%5.2f", camera.x))
         draw(atlas = atlas, y = 32.0 * 3, text = String.format("y:%5.2f", camera.y))
         draw(atlas = atlas, y = 32.0 * 4, text = String.format("z:%5.2f", camera.z))
+        val xAxis = MutableVertex(x = 320.0, y = 0.0, z = 0.0)
+        w2n.project(xAxis)
+        ydown.unproject(xAxis)
+        val yAxis = MutableVertex(x = 0.0, y = 320.0, z = 0.0)
+        w2n.project(yAxis)
+        ydown.unproject(yAxis)
+        val zAxis = MutableVertex(x = 0.0, y = 0.0, z = 320.0)
+        w2n.project(zAxis)
+        ydown.unproject(zAxis)
+        draw(atlas = atlas, x = xAxis.x, y = xAxis.y, text = "x")
+        draw(atlas = atlas, x = yAxis.x, y = yAxis.y, text = "y")
+        draw(atlas = atlas, x = zAxis.x, y = zAxis.y, text = "z")
         //
         timeMarkLast = timeMarkNow
         GLFW.glfwSwapBuffers(windowId)

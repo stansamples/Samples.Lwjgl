@@ -154,3 +154,22 @@ internal fun MutableMatrix.perspective(
     m32 = 1.0
     m33 = 0.0
 }
+
+internal fun Matrix.project(point: MutableVertex) {
+    val x = m00 * point.x + m01 * point.y + m02 * point.z + m03
+    val y = m10 * point.x + m11 * point.y + m12 * point.z + m13
+    val z = m20 * point.x + m21 * point.y + m22 * point.z + m23
+    val w = m30 * point.x + m31 * point.y + m32 * point.z + m33
+    point.x = x / w
+    point.y = y / w
+    point.z = z / w
+}
+
+internal fun Matrix.unproject(point: MutableVertex) {
+    val x = (point.x - m03) / m00
+    val y = (point.y - m13) / m11
+    val z = (point.z - m23) / m22
+    point.x = x
+    point.y = y
+    point.z = z
+}
